@@ -4,3 +4,9 @@ work/
 packages/*/pkg/
 packages/*/src/
 packages/*/*.pkg.tar.*
+# fontes baixadas pelo makepkg
+packages/startraker-dicionario-pt-br/*.dic
+packages/startraker-dicionario-pt-br/*.aff
+packages/startraker-dicionario-pt-br/README_*.txt
+packages/fortivpn-client/fortivpn-client/
+packages/strongswan-ikev1/*.tar.*
