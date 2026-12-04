@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Startraker: liga AUR e Flatpak no Pamac (loja padrão). Usado no primeiro boot e na sessão live.
+f=/etc/pamac.conf
+[[ -f $f ]] || exit 0
+for k in EnableAUR CheckAURUpdates EnableFlatpak CheckFlatpakUpdates; do
+  if grep -qE "^#\s*$k\s*$" "$f"; then sed -i -E "s/^#\s*$k\s*$/$k/" "$f"
+  elif ! grep -qE "^$k\s*$" "$f"; then echo "$k" >> "$f"; fi
+done

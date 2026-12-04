@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-central
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Startraker Central: boas-vindas, aplicativos opcionais (pacman, AUR e Flatpak), disco de jogos e ajustes"
 arch=('any')

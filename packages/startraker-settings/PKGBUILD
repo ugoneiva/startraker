@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-settings
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc="Startraker: padrões do GNOME via dconf de sistema"
 arch=('any')

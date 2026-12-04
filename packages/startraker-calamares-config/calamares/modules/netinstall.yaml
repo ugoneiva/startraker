@@ -22,13 +22,6 @@
   packages:
     - startraker-gaming
 
-- name: "Loja de aplicativos"
-  description: "Pamac (repositórios, AUR e Flatpak), paru no terminal e Gear Lever para AppImage"
-  selected: true
-  packages:
-    - pamac-aur
-    - paru
-
 - name: "Impressão"
   description: "CUPS, drivers e configuração de impressoras"
   selected: true

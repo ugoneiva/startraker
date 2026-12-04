@@ -89,7 +89,7 @@ def sh_flatpak(apps):
 
 def sh_aur(pkgs):
     return f"paru -S --needed --skipreview {' '.join(pkgs)}" if tem("paru") else \
-        "echo 'O paru não está instalado: instale a Loja de aplicativos (pamac/paru) antes.'; false"
+        "echo 'O paru não está instalado: instale com: sudo pacman -S paru'; false"
 
 
 OLLAMA = {"nvidia": "ollama-cuda", "amd": "ollama-rocm"}.get(gpu(), "ollama-vulkan")
@@ -216,7 +216,7 @@ class Janela(Adw.ApplicationWindow):
              lambda: self._abrir(["startraker-temas"])),
             ("document-revert-symbolic", "Snapshots", "Voltar o sistema no tempo", lambda: self._abrir(["btrfs-assistant"])),
             ("system-software-install-symbolic", "Loja", "Pamac: repositórios, AUR e Flatpak",
-             lambda: self._abrir(["pamac-manager"], ["gnome-software"])),
+             lambda: self._abrir(["pamac-manager"])),
             ("help-about-symbolic", "Projeto no GitHub", "Código, novidades e problemas",
              lambda: Gio.AppInfo.launch_default_for_uri(REPO_URL, None)),
         ]:

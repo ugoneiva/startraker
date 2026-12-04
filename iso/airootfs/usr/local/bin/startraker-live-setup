@@ -11,4 +11,6 @@ cat > /etc/gdm/custom.conf <<'GDM'
 AutomaticLoginEnable=True
 AutomaticLogin=liveuser
 GDM
+# loja: AUR e Flatpak ligados no Pamac também na sessão live
+[ -x /usr/lib/startraker/pamac-config ] && /usr/lib/startraker/pamac-config || true
 dconf update || true
