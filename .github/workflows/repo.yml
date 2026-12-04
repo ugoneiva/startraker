@@ -19,11 +19,23 @@ jobs:
           pacman -Syu --noconfirm --needed git github-cli
           useradd -m builder
       - uses: actions/checkout@v4
-      - name: Compilar pacotes
+      - name: Importar a subchave de assinatura
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+        run: |
+          test -n "$GPG_SIGNING_KEY" || { echo "::error::secret GPG_SIGNING_KEY ausente"; exit 1; }
+          printf '%s\n' "$GPG_SIGNING_KEY" | sudo -u builder gpg --batch --import
+      - name: Compilar e assinar pacotes
+        env:
+          GPGKEY: ${{ secrets.GPG_KEY_FPR }}
         run: |
           chown -R builder: "$GITHUB_WORKSPACE"
-          sudo -u builder env PACKAGER="Startraker Project <https://github.com/ugoneiva/startraker>" \
+          sudo -u builder env GPGKEY="$GPGKEY" \
+            PACKAGER="Startraker Project <https://github.com/ugoneiva/startraker>" \
             bash scripts/build-repo.sh
+          # confere: todo pacote e o banco precisam ter .sig válida
+          cd repo/x86_64
+          for f in *.pkg.tar.zst startraker.db.tar.zst; do sudo -u builder gpg --batch --verify "$f.sig" "$f"; done
       - name: Publicar na release "repo"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,7 +43,8 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cd repo/x86_64
           # o GitHub não guarda symlinks: envia os bancos como arquivos reais
-          for f in startraker.db startraker.files; do cp --remove-destination "$(readlink -f $f)" $f; done
+          for f in startraker.db startraker.files startraker.db.sig startraker.files.sig; do
+            [ -L "$f" ] && cp --remove-destination "$(readlink -f "$f")" "$f"; done
           gh release view repo >/dev/null 2>&1 || gh release create repo \
             --title "Repositório pacman (x86_64)" \
             --notes "Os arquivos desta release são o repositório pacman do Startraker. Server = https://github.com/ugoneiva/startraker/releases/download/repo"

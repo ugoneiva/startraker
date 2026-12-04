@@ -128,6 +128,7 @@ startraker-gnome
 startraker-settings
 startraker-branding
 startraker-hwdetect
+startraker-keyring
 startraker-calamares-config
 cachyos-calamares
 cachyos-installer-libs

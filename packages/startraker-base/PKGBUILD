@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-base
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Startraker: metapacote da base do sistema (kernel Zen, btrfs/snapper, zram, áudio, rede)"
 arch=('any')
@@ -22,5 +22,5 @@ depends=(
   networkmanager bluez bluez-utils power-profiles-daemon fwupd
   # utilidades
   sudo git nano vim htop man-db man-pages bash-completion fastfetch
-  startraker-hwdetect
+  startraker-hwdetect startraker-keyring
 )

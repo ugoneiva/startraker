@@ -10,6 +10,7 @@
     - startraker-settings
     - startraker-branding
     - startraker-hwdetect
+    - startraker-keyring
     - cachyos-rate-mirrors
     - cachyos-v4-mirrorlist
     - chwd

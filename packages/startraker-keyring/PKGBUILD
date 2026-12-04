@@ -1,0 +1,17 @@
+# Maintainer: Startraker Project
+pkgname=startraker-keyring
+pkgver=20261204
+pkgrel=1
+pkgdesc="Startraker: chave GPG que assina os pacotes do repositório [startraker]"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+install=startraker-keyring.install
+source=(startraker.gpg startraker-trusted startraker-revoked)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 startraker.gpg     "$pkgdir/usr/share/pacman/keyrings/startraker.gpg"
+  install -Dm644 startraker-trusted "$pkgdir/usr/share/pacman/keyrings/startraker-trusted"
+  install -Dm644 startraker-revoked "$pkgdir/usr/share/pacman/keyrings/startraker-revoked"
+}

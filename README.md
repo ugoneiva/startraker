@@ -32,12 +32,15 @@ Toda a personalização vive em pacotes, então uma máquina instalada recebe as
 | `startraker-hwdetect` | Detecção de CPU/GPU e escolha de drivers |
 | `startraker-gaming` | Perfil gamer completo |
 | `startraker-calamares-config` | Instalador: perfis, Limine, marca e apresentação |
+| `startraker-keyring` | Chave GPG que assina os pacotes (o `pacman` exige assinatura) |
 
 ## Compilar
 
 ```sh
 scripts/build-repo.sh             # compila os pacotes e monta repo/x86_64 (usuário normal)
 sudo scripts/build-iso.sh         # gera out/startraker-achernar-AAAA.MM-x86_64.iso
+scripts/sign-iso.sh               # assina a ISO (.sig) e gera o .sha256
+scripts/test-iso.sh               # testa a ISO numa VM QEMU (UEFI)
 python3 tools/gerar-branding.py   # regenera logo, wallpaper e imagens do instalador
 ```
 
@@ -49,6 +52,11 @@ release [`repo`](https://github.com/ugoneiva/startraker/releases/tag/repo).
 Calamares do CachyOS com configuração própria (`startraker-calamares-config`): instalação online,
 btrfs + Limine, drivers pelo `chwd` e perfis opcionais (Gamer, Loja, Impressão, Redes e segurança,
 Desenvolvimento, Virtualização). A loja é o Pamac (repositórios, AUR e Flatpak) + Gear Lever para AppImage.
+
+## Verificar downloads
+
+Veja [docs/verificar-iso.md](docs/verificar-iso.md). Impressão digital da chave do projeto:
+`A6A1 EB48 4E16 DE34 7FC5  2CE7 9C2D D053 7680 C133`
 
 ## Licença
 
