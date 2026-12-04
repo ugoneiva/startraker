@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Startraker — Retícula</name>
+    <filename>/usr/share/backgrounds/startraker/temas/reticula-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/reticula-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Cruzeiro do Sul</name>
+    <filename>/usr/share/backgrounds/startraker/temas/cruzeiro-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/cruzeiro-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Órion</name>
+    <filename>/usr/share/backgrounds/startraker/temas/orion-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/orion-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Nebulosa</name>
+    <filename>/usr/share/backgrounds/startraker/temas/nebulosa-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/nebulosa-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Eclipse</name>
+    <filename>/usr/share/backgrounds/startraker/temas/eclipse-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/eclipse-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Aurora</name>
+    <filename>/usr/share/backgrounds/startraker/temas/aurora-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/aurora-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Anéis</name>
+    <filename>/usr/share/backgrounds/startraker/temas/aneis-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/aneis-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Startraker — Via Láctea</name>
+    <filename>/usr/share/backgrounds/startraker/temas/vialactea-claro.jpg</filename>
+    <filename-dark>/usr/share/backgrounds/startraker/temas/vialactea-escuro.jpg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#04121a</pcolor>
+    <scolor>#04121a</scolor>
+  </wallpaper>
+</wallpapers>

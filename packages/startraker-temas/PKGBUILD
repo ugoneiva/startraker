@@ -1,0 +1,21 @@
+# Maintainer: Startraker Project
+pkgname=startraker-temas
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: temas astronômicos (fundos claro/escuro + cor de destaque) e o app Temas Startraker"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later' 'CC-BY-SA-4.0')
+depends=(python python-gobject gtk4 libadwaita)
+source=(startraker-temas org.startraker.Temas.desktop startraker-temas.xml temas.json)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -d "$pkgdir/usr/share/backgrounds/startraker/temas" "$pkgdir/usr/share/startraker/temas/miniaturas"
+  install -m644 "$startdir"/fundos/*.jpg      "$pkgdir/usr/share/backgrounds/startraker/temas/"
+  install -m644 "$startdir"/miniaturas/*.jpg  "$pkgdir/usr/share/startraker/temas/miniaturas/"
+  install -Dm644 temas.json            "$pkgdir/usr/share/startraker/temas/temas.json"
+  install -Dm644 startraker-temas.xml  "$pkgdir/usr/share/gnome-background-properties/startraker-temas.xml"
+  install -Dm755 startraker-temas      "$pkgdir/usr/bin/startraker-temas"
+  install -Dm644 org.startraker.Temas.desktop "$pkgdir/usr/share/applications/org.startraker.Temas.desktop"
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "reticula",
+    "nome": "Retícula",
+    "descricao": "A mira sobre Achernar: o tema original do Startraker.",
+    "accent": "red",
+    "claro": "/usr/share/backgrounds/startraker/temas/reticula-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/reticula-escuro.jpg"
+  },
+  {
+    "id": "cruzeiro",
+    "nome": "Cruzeiro do Sul",
+    "descricao": "A constelação do céu do Brasil, com as estrelas-guarda e o Saco de Carvão.",
+    "accent": "yellow",
+    "claro": "/usr/share/backgrounds/startraker/temas/cruzeiro-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/cruzeiro-escuro.jpg"
+  },
+  {
+    "id": "orion",
+    "nome": "Órion",
+    "descricao": "O caçador, com Betelgeuse, Rigel e a nebulosa abaixo do cinturão.",
+    "accent": "blue",
+    "claro": "/usr/share/backgrounds/startraker/temas/orion-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/orion-escuro.jpg"
+  },
+  {
+    "id": "nebulosa",
+    "nome": "Nebulosa",
+    "descricao": "Berçário de estrelas em violeta e rosa.",
+    "accent": "purple",
+    "claro": "/usr/share/backgrounds/startraker/temas/nebulosa-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/nebulosa-escuro.jpg"
+  },
+  {
+    "id": "eclipse",
+    "nome": "Eclipse",
+    "descricao": "A coroa solar no instante da totalidade.",
+    "accent": "orange",
+    "claro": "/usr/share/backgrounds/startraker/temas/eclipse-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/eclipse-escuro.jpg"
+  },
+  {
+    "id": "aurora",
+    "nome": "Aurora",
+    "descricao": "Cortinas de luz sobre as montanhas.",
+    "accent": "green",
+    "claro": "/usr/share/backgrounds/startraker/temas/aurora-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/aurora-escuro.jpg"
+  },
+  {
+    "id": "aneis",
+    "nome": "Anéis",
+    "descricao": "Um gigante gasoso e seus anéis.",
+    "accent": "teal",
+    "claro": "/usr/share/backgrounds/startraker/temas/aneis-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/aneis-escuro.jpg"
+  },
+  {
+    "id": "vialactea",
+    "nome": "Via Láctea",
+    "descricao": "A faixa da galáxia atravessando o céu.",
+    "accent": "slate",
+    "claro": "/usr/share/backgrounds/startraker/temas/vialactea-claro.jpg",
+    "escuro": "/usr/share/backgrounds/startraker/temas/vialactea-escuro.jpg"
+  }
+]

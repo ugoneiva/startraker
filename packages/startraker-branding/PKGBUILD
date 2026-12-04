@@ -1,7 +1,7 @@
 # Maintainer: Startraker Project
 pkgname=startraker-branding
 _codename=Achernar
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc="Startraker: logo, wallpaper, identidade do sistema, tela de boot e de login (${_codename})"
 arch=('any')
@@ -10,10 +10,10 @@ license=('GPL-3.0-or-later' 'CC-BY-SA-4.0')
 depends=(plymouth)
 optdepends=('fastfetch: resumo do sistema com o logo Startraker')
 install=startraker-branding.install
-source=(startraker-logo.svg startraker-reticula.svg startraker-backgrounds.xml limine-splash.png
+source=(startraker-logo.svg startraker-reticula.svg limine-splash.png
         gdm-logo.png plymouth-watermark.png startraker.plymouth dconf-profile-gdm gdm-startraker
         fastfetch.jsonc fastfetch-logo.txt startraker-os-release.sh startraker-os-release.hook)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   # logo e wallpaper
@@ -22,7 +22,6 @@ package() {
   install -Dm644 gdm-logo.png            "$pkgdir/usr/share/pixmaps/startraker-gdm.png"
   install -Dm644 startraker-reticula.svg "$pkgdir/usr/share/backgrounds/startraker/startraker-reticula.svg"
   install -Dm644 limine-splash.png       "$pkgdir/usr/share/backgrounds/startraker/limine-splash.png"
-  install -Dm644 startraker-backgrounds.xml "$pkgdir/usr/share/gnome-background-properties/startraker.xml"
   # tela de boot (Plymouth)
   install -Dm644 startraker.plymouth     "$pkgdir/usr/share/plymouth/themes/startraker/startraker.plymouth"
   install -Dm644 plymouth-watermark.png  "$pkgdir/usr/share/plymouth/themes/startraker/watermark.png"

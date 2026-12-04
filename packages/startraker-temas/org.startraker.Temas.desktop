@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Temas Startraker
+Name[en]=Startraker Themes
+Comment=Fundos astronômicos e cor de destaque do sistema
+Comment[en]=Astronomical wallpapers and system accent color
+Exec=startraker-temas
+Icon=startraker
+Categories=GNOME;GTK;Settings;DesktopSettings;
+Keywords=tema;fundo;papel de parede;wallpaper;cor;aparência;
+StartupNotify=true

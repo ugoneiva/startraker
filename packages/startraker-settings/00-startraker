@@ -14,12 +14,12 @@ enable-hot-corners=false
 button-layout='appmenu:minimize,maximize,close'
 
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/startraker/startraker-reticula.svg'
-picture-uri-dark='file:///usr/share/backgrounds/startraker/startraker-reticula.svg'
+picture-uri='file:///usr/share/backgrounds/startraker/temas/reticula-claro.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/startraker/temas/reticula-escuro.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/screensaver]
-picture-uri='file:///usr/share/backgrounds/startraker/startraker-reticula.svg'
+picture-uri='file:///usr/share/backgrounds/startraker/temas/reticula-escuro.jpg'
 
 [org/gnome/desktop/peripherals/touchpad]
 tap-to-click=true

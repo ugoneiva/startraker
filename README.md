@@ -28,6 +28,7 @@ Toda a personalização vive em pacotes, então uma máquina instalada recebe as
 | `startraker-base` | Kernel, firmware, btrfs/snapper, áudio, rede, repositórios CachyOS |
 | `startraker-gnome` | GNOME enxuto + aplicativos + extensões |
 | `startraker-settings` | Padrões do GNOME via dconf de sistema |
+| `startraker-temas` | 8 temas astronômicos (fundo claro/escuro + cor de destaque) e o app **Temas Startraker** |
 | `startraker-branding` | Logo, wallpaper, identidade (`os-release`) |
 | `startraker-hwdetect` | Detecção de CPU/GPU e escolha de drivers |
 | `startraker-gaming` | Perfil gamer completo |

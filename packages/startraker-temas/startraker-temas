@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Temas Startraker: escolhe fundo (claro/escuro) + cor de destaque do GNOME num clique.
+
+Uso:  startraker-temas               abre o app
+      startraker-temas --listar      lista os temas
+      startraker-temas --aplicar ID  aplica um tema (ex.: orion)
+"""
+import json, sys
+from pathlib import Path
+
+import os
+BASE = Path(os.environ.get("STARTRAKER_TEMAS_DIR", "/usr/share/startraker/temas"))
+TEMAS = json.loads((BASE / "temas.json").read_text())
+BG, SS, UI = "org.gnome.desktop.background", "org.gnome.desktop.screensaver", "org.gnome.desktop.interface"
+
+
+def aplicar(t):
+    from gi.repository import Gio
+    bg = Gio.Settings.new(BG)
+    bg.set_string("picture-uri", "file://" + t["claro"])
+    bg.set_string("picture-uri-dark", "file://" + t["escuro"])
+    bg.set_string("picture-options", "zoom")
+    bg.set_string("primary-color", "#04121a")
+    Gio.Settings.new(SS).set_string("picture-uri", "file://" + t["escuro"])
+    Gio.Settings.new(UI).set_string("accent-color", t["accent"])
+    Gio.Settings.sync()
+
+
+def atual():
+    from gi.repository import Gio
+    uri = Gio.Settings.new(BG).get_string("picture-uri-dark")
+    return next((t["id"] for t in TEMAS if uri.endswith(t["escuro"])), None)
+
+
+if len(sys.argv) > 1:
+    if sys.argv[1] == "--listar":
+        a = atual()
+        for t in TEMAS:
+            print(f'{"*" if t["id"] == a else " "} {t["id"]:<10} {t["nome"]} — {t["descricao"]}')
+        sys.exit(0)
+    if sys.argv[1] == "--aplicar" and len(sys.argv) == 3:
+        t = next((t for t in TEMAS if t["id"] == sys.argv[2]), None)
+        if not t:
+            sys.exit(f"Tema desconhecido: {sys.argv[2]} (veja --listar)")
+        aplicar(t); print("Tema aplicado:", t["nome"]); sys.exit(0)
+    sys.exit(__doc__)
+
+import gi
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, Gtk
+
+CSS = b"""
+.tema-card { border-radius: 14px; padding: 6px; }
+.tema-card picture { border-radius: 10px; }
+.tema-atual { box-shadow: 0 0 0 3px var(--accent-bg-color); }
+"""
+
+
+class Janela(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Temas Startraker", default_width=1020, default_height=720)
+        self.ui = Gio.Settings.new(UI)
+        self.toasts = Adw.ToastOverlay()
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        # modo claro/escuro
+        caixa = Gtk.Box(css_classes=["linked"])
+        self.b_claro = Gtk.ToggleButton(icon_name="weather-clear-symbolic", tooltip_text="Modo claro (carta celeste)")
+        self.b_escuro = Gtk.ToggleButton(icon_name="weather-clear-night-symbolic", tooltip_text="Modo escuro (céu noturno)",
+                                         group=self.b_claro)
+        caixa.append(self.b_claro); caixa.append(self.b_escuro)
+        header.pack_start(caixa)
+        self._sync_modo()
+        self.b_claro.connect("toggled", self._modo)
+        self.ui.connect("changed::color-scheme", lambda *a: self._sync_modo())
+        view.add_top_bar(header)
+
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=3,
+                                min_children_per_line=2, column_spacing=18, row_spacing=18,
+                                margin_top=18, margin_bottom=24, margin_start=24, margin_end=24)
+        self.cards = {}
+        for t in TEMAS:
+            self.flow.append(self._card(t))
+        intro = Gtk.Label(label="Cada tema traz um fundo para o modo escuro (céu noturno), um para o modo claro "
+                                "(carta celeste) e a cor de destaque do sistema.",
+                          wrap=True, xalign=0, css_classes=["dim-label"], margin_start=24, margin_end=24, margin_top=12)
+        corpo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        corpo.append(intro); corpo.append(self.flow)
+        view.set_content(Gtk.ScrolledWindow(child=corpo, vexpand=True))
+        self.toasts.set_child(view)
+        self.set_content(self.toasts)
+        self._marcar()
+
+    def _card(self, t):
+        mini = BASE / "miniaturas" / f'{t["id"]}.jpg'
+        pic = Gtk.Picture.new_for_filename(str(mini))
+        pic.set_content_fit(Gtk.ContentFit.COVER)
+        pic.set_size_request(288, 162)  # 16:9
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, width_request=288)
+        box.append(pic)
+        box.append(Gtk.Label(label=t["nome"], xalign=0, css_classes=["heading"]))
+        box.append(Gtk.Label(label=t["descricao"], xalign=0, wrap=True, lines=2, css_classes=["caption", "dim-label"]))
+        btn = Gtk.Button(child=Adw.Clamp(maximum_size=288, tightening_threshold=288, child=box), halign=Gtk.Align.CENTER, css_classes=["flat", "tema-card"], tooltip_text=f'Aplicar o tema {t["nome"]}')
+        btn.connect("clicked", lambda *_: self._aplicar(t))
+        self.cards[t["id"]] = btn
+        return btn
+
+    def _aplicar(self, t):
+        aplicar(t)
+        self._marcar()
+        self.toasts.add_toast(Adw.Toast(title=f'Tema “{t["nome"]}” aplicado', timeout=2))
+
+    def _marcar(self):
+        a = atual()
+        for i, b in self.cards.items():
+            (b.add_css_class if i == a else b.remove_css_class)("tema-atual")
+
+    def _sync_modo(self):
+        escuro = self.ui.get_string("color-scheme") == "prefer-dark"
+        (self.b_escuro if escuro else self.b_claro).set_active(True)
+
+    def _modo(self, b):
+        self.ui.set_string("color-scheme", "default" if b.get_active() else "prefer-dark")
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.startraker.Temas", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        css = Gtk.CssProvider(); css.load_from_data(CSS)
+        from gi.repository import Gdk
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def do_activate(self):
+        (self.props.active_window or Janela(self)).present()
+
+
+sys.exit(App().run([sys.argv[0]]))
