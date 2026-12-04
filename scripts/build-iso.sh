@@ -25,6 +25,12 @@ cp -a "$ROOT/iso" "$WORKDIR/profile"
 sed -i "s|@STARTRAKER_REPO@|file://$REPO|" "$WORKDIR/profile/pacman.conf"
 
 echo "==> Gerando a ISO (isso leva de 10 a 30 minutos)"
+# O mkarchiso usa o cache de pacotes da máquina. Os pacotes do Startraker são recompilados com o mesmo
+# número de versão, então uma cópia de um build anterior no cache teria o mesmo nome e outra soma
+# (o pacman acusaria "corrupted"). Remove do cache só as cópias dos pacotes do repo/x86_64 local.
+CACHE=$(pacman-conf CacheDir 2>/dev/null | head -1); CACHE=${CACHE:-/var/cache/pacman/pkg/}
+for f in "$REPO"/*.pkg.tar.zst; do rm -f "$CACHE/$(basename "$f")" "$CACHE/$(basename "$f").sig"; done
+echo "==> Cache: removidas cópias antigas dos pacotes do Startraker em $CACHE"
 mkarchiso -v -r -w "$WORKDIR/work" -o "$OUTDIR" "$WORKDIR/profile"
 
 if [[ -n ${SUDO_USER:-} ]]; then chown -R "$SUDO_USER": "$OUTDIR"; fi
