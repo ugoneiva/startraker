@@ -48,7 +48,7 @@ jobs:
           GPGKEY: ${{ secrets.GPG_KEY_FPR }}
         run: |
           chown -R builder: "$GITHUB_WORKSPACE"
-          sudo -u builder env GPGKEY="$GPGKEY" \
+          sudo -u builder env GPGKEY="$GPGKEY" GITHUB_ACTIONS=true \
             PACKAGER="Startraker Project <https://github.com/ugoneiva/startraker>" \
             bash scripts/build-repo.sh
           # confere: todo pacote e o banco precisam ter .sig válida
