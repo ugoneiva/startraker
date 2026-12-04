@@ -1,7 +1,7 @@
 # Maintainer: Startraker Project
 pkgname=startraker-branding
 _codename=Achernar
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Startraker: logo, wallpaper, identidade do sistema, tela de boot e de login (${_codename})"
 arch=('any')

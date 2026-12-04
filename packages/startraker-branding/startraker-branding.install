@@ -1,11 +1,15 @@
-# O tema do Plymouth usa as animações do tema "spinner" (links) e a nossa marca-d'água.
-_link_spinner() {
+# O tema do Plymouth usa as animações do tema "spinner" e a nossa marca-d'água.
+# São CÓPIAS (não links): o hook do initramfs só leva a pasta do tema, e um link
+# para .../spinner/ ficaria quebrado lá dentro (o Plymouth cairia no modo texto).
+_copy_spinner() {
   local d=/usr/share/plymouth/themes/startraker
   for f in /usr/share/plymouth/themes/spinner/*.png; do
     b=${f##*/}; [ "$b" = watermark.png ] && continue
-    ln -sf "$f" "$d/$b"
+    rm -f "$d/$b"; cp -f "$f" "$d/$b"
   done
 }
-post_install() { _link_spinner; }
-post_upgrade() { _link_spinner; }
-pre_remove() { find /usr/share/plymouth/themes/startraker -type l -delete 2>/dev/null || true; }
+post_install() { _copy_spinner; }
+post_upgrade() { _copy_spinner; }
+pre_remove() {
+  find /usr/share/plymouth/themes/startraker -name '*.png' ! -name watermark.png -delete 2>/dev/null || true
+}
