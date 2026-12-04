@@ -1,0 +1,10 @@
+# Maintainer: Startraker Project
+pkgname=startraker-escritorio
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: LibreOffice em português com dicionário pt-BR e fontes compatíveis com o Microsoft Office"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(libreoffice-fresh libreoffice-fresh-pt-br startraker-dicionario-pt-br hunspell
+         ttf-carlito ttf-caladea ttf-liberation ttf-dejavu)

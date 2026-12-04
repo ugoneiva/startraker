@@ -1,0 +1,23 @@
+# Maintainer: Startraker Project
+pkgname=startraker-seguranca
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: perfil Segurança/SOC (VPNs corporativas, análise de rede, acesso remoto, firewall e certificado A3)"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+install=startraker-seguranca.install
+depends=(
+  # VPNs no NetworkManager (Configurações → Rede → VPN)
+  networkmanager-openvpn networkmanager-openconnect networkmanager-strongswan
+  networkmanager-l2tp networkmanager-vpnc wireguard-tools openfortivpn fortivpn-client
+  # análise de rede
+  nmap wireshark-qt tcpdump mtr bind whois jq go-yq httpie sqlite
+  # acesso remoto
+  remmina freerdp openssh mosh
+  # firewall (entrada bloqueada, saída liberada)
+  ufw gufw
+  # certificado digital A3 (token e cartão)
+  pcsclite ccid opensc
+)
+optdepends=('strongswan-ikev1: IKEv1/XAuth para FortiGate "dialup" (o strongswan do Arch 6.x vem sem IKEv1)')

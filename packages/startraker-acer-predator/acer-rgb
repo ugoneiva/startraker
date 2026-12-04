@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""acer-rgb — terminal para o serviço acer-predatord (cores do teclado, perfis e Turbo). Sem sudo (grupo wheel).
+
+  acer-rgb cor RRGGBB [RRGGBB RRGGBB]          uma cor para tudo, ou esquerda / meio / direita
+  acer-rgb efeito arco-iris|respiracao|onda [--vel 1-10] [--fps 1-15] [--cor RRGGBB]
+  acer-rgb desligar                            apaga as 3 zonas
+  acer-rgb turbo [on|off]                      alterna (ou liga/desliga) o Turbo
+  acer-rgb perfil NOME                         low-power, quiet, balanced, balanced-performance, performance
+  acer-rgb mostrar                             estado atual, sensores e cores guardadas no firmware
+"""
+import json, socket, sys
+
+SOCK = "/run/acer-predator.sock"
+
+
+def pedir(**req):
+    s = socket.socket(socket.AF_UNIX); s.settimeout(5)
+    try:
+        s.connect(SOCK)
+    except OSError as e:
+        sys.exit(f"serviço acer-predatord indisponível ({e}); veja: systemctl status acer-predatord")
+    f = s.makefile("rwb"); f.write((json.dumps(req) + "\n").encode()); f.flush()
+    r = json.loads(f.readline())
+    if "erro" in r:
+        sys.exit(f"erro: {r['erro']}")
+    return r
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help", "ajuda"):
+        print(__doc__); return
+    cmd, resto = a[0], a[1:]
+    if cmd == "mostrar":
+        s = pedir(cmd="estado", sensores=True); fw = pedir(cmd="ler_firmware")["cores_firmware"]
+        r = s["rgb"]
+        print(f"perfil: {s['perfil']}  (turbo {'ligado' if s['turbo'] else 'desligado'})")
+        print(f"ventoinhas: {s.get('ventoinhas_rpm')} rpm   temperaturas: {s.get('temperaturas_c')} °C")
+        print(f"rgb: {r['modo']} " + (f"{r['efeito']} vel={r['vel']} fps={r['fps']}" if r["modo"] == "efeito" else " ".join(r["cores"])))
+        print(f"firmware (esq/meio/dir): {' '.join('#' + c for c in fw)}")
+        return
+    if cmd == "cor":
+        pedir(cmd="rgb", modo="cor", cores=resto)
+    elif cmd == "desligar":
+        pedir(cmd="rgb", modo="cor", cores=["000000"])
+    elif cmd == "efeito":
+        if not resto:
+            sys.exit("efeitos: arco-iris, respiracao, onda")
+        req = {"modo": "efeito", "efeito": resto[0]}
+        opts = dict(zip(resto[1::2], resto[2::2]))
+        if "--vel" in opts: req["vel"] = int(opts["--vel"])
+        if "--fps" in opts: req["fps"] = int(opts["--fps"])
+        if "--cor" in opts: req["cores"] = [opts["--cor"]]
+        pedir(cmd="rgb", **req)
+    elif cmd == "turbo":
+        pedir(cmd="turbo", ligar={"on": True, "off": False}.get(resto[0]) if resto else None)
+    elif cmd == "perfil":
+        pedir(cmd="perfil", nome=resto[0])
+    else:
+        sys.exit(f"comando desconhecido: {cmd} (acer-rgb ajuda)")
+    print("ok")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

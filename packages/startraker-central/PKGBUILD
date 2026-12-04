@@ -1,0 +1,21 @@
+# Maintainer: Startraker Project
+pkgname=startraker-central
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker Central: boas-vindas, aplicativos opcionais (pacman, AUR e Flatpak), disco de jogos e ajustes"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(python python-gobject gtk4 libadwaita vte4 polkit util-linux pciutils flatpak libnotify)
+source=(startraker-central disco-jogos flatpak-nvidia-sync org.startraker.central.policy
+        startraker-flatpak-nvidia.hook org.startraker.Central.desktop org.startraker.Central-autostart.desktop)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 startraker-central "$pkgdir/usr/bin/startraker-central"
+  install -Dm755 disco-jogos flatpak-nvidia-sync -t "$pkgdir/usr/lib/startraker/"
+  install -Dm644 org.startraker.central.policy -t "$pkgdir/usr/share/polkit-1/actions/"
+  install -Dm644 startraker-flatpak-nvidia.hook "$pkgdir/usr/share/libalpm/hooks/95-startraker-flatpak-nvidia.hook"
+  install -Dm644 org.startraker.Central.desktop -t "$pkgdir/usr/share/applications/"
+  install -Dm644 org.startraker.Central-autostart.desktop "$pkgdir/etc/xdg/autostart/org.startraker.Central.desktop"
+}

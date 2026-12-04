@@ -17,6 +17,9 @@ jobs:
       - name: Preparar contêiner
         run: |
           pacman -Syu --noconfirm --needed git github-cli
+          # dependências de compilação (fortivpn-client em Go/Fyne e strongswan-ikev1)
+          pacman -S --noconfirm --needed go mesa libglvnd libx11 libxcursor libxrandr libxinerama libxi libxxf86vm \
+            gtk3 gmp curl openssl sqlite libcap pam systemd
           useradd -m builder
       - uses: actions/checkout@v4
       - name: Importar a subchave de assinatura

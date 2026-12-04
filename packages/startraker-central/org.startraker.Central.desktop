@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Startraker Central
+Name[en]=Startraker Central
+Comment=Boas-vindas, aplicativos opcionais e ferramentas do sistema
+Comment[en]=Welcome, optional apps and system tools
+Exec=startraker-central
+Icon=startraker
+Categories=GNOME;GTK;System;Settings;
+Keywords=bem-vindo;boas-vindas;instalar;aplicativos;drivers;disco;jogos;atualizar;welcome;
+StartupNotify=true

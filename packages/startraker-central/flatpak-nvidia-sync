@@ -1,0 +1,17 @@
+#!/bin/bash
+# Startraker: instala no Flatpak a extensão GL da NVIDIA da MESMA versão do driver do sistema.
+# Sem ela, apps Flatpak (Steam incluído) caem na GPU integrada depois de atualizar o driver.
+# Chamado pelo hook do pacman (nvidia-utils) e pelo Startraker Central.
+set -o pipefail
+systemd-detect-virt -qr 2>/dev/null && exit 0          # dentro do instalador: nada a fazer
+command -v flatpak >/dev/null || exit 0
+ver=$(pacman -Q nvidia-utils nvidia-580xx-utils 2>/dev/null | awk 'NR==1{print $2}') || true
+[[ -n $ver ]] || exit 0
+ver=${ver%-*}; ver=${ver//./-}
+flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub || { echo "  -> Flathub não configurado; nada a fazer"; exit 0; }
+[[ -n $(flatpak list --app --columns=application 2>/dev/null) ]] || exit 0
+echo "  -> Flatpak: extensão GL da NVIDIA $ver"
+timeout 900 flatpak install -y --noninteractive --system flathub \
+  "org.freedesktop.Platform.GL.nvidia-$ver" "org.freedesktop.Platform.GL32.nvidia-$ver" 2>&1 | tail -3 ||
+  echo "  -> não deu para baixar agora (sem rede?). Rode depois: sudo /usr/lib/startraker/flatpak-nvidia-sync"
+exit 0

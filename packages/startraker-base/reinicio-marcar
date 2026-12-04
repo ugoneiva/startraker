@@ -1,0 +1,9 @@
+#!/bin/sh
+# Chamado pelo hook do pacman com os pacotes na entrada padrão. Fora de chroot (instalação),
+# grava a lista em /run/startraker/reinicio-necessario; o aviso na sessão do usuário lê esse arquivo.
+systemd-detect-virt -qr 2>/dev/null && exit 0
+mkdir -p /run/startraker && chmod 755 /run/startraker
+f=/run/startraker/reinicio-necessario
+{ [ -f "$f" ] && cat "$f"; cat; } | sort -u > "$f.novo"
+chmod 644 "$f.novo" && mv "$f.novo" "$f"
+echo "  -> reinicie quando puder para usar: $(tr '\n' ' ' < "$f")"

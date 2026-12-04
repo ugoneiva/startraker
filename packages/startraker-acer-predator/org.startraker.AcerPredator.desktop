@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Turbo e RGB (Acer Predator)
+GenericName=Turbo e iluminação do teclado
+Comment=Perfis de desempenho, Turbo, ventoinhas e RGB do teclado do Predator PT316-51s
+Exec=acer-predator
+Icon=org.startraker.AcerPredator
+Categories=Settings;HardwareSettings;
+Keywords=acer;predator;turbo;rgb;teclado;ventoinha;fan;
+StartupNotify=true

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Startraker: monta um disco/partição de jogos de forma permanente (fstab) e o prepara para o Steam.
+# Uso (root, via pkexec pelo Startraker Central): disco-jogos UUID USUARIO
+set -euo pipefail
+uuid=${1:-}; usuario=${2:-}
+[[ $uuid =~ ^[0-9A-Fa-f-]{8,36}$ ]] || { echo "UUID inválido: $uuid" >&2; exit 2; }
+id "$usuario" >/dev/null 2>&1 || { echo "usuário inválido: $usuario" >&2; exit 2; }
+dev=$(blkid -U "$uuid") || { echo "nenhum dispositivo com UUID $uuid" >&2; exit 1; }
+tipo=$(blkid -s TYPE -o value "$dev")
+rotulo=$(blkid -s LABEL -o value "$dev" || true)
+
+partuuid=$(blkid -s PARTUUID -o value "$dev" || true)
+for ref in "UUID=$uuid" "UUID=\"$uuid\"" ${partuuid:+"PARTUUID=$partuuid"} ${rotulo:+"LABEL=$rotulo"} "$dev"; do
+  if grep -v '^[[:space:]]*#' /etc/fstab | grep -qF -- "$ref"; then
+    echo "Este disco já está no /etc/fstab ($ref). Nada a fazer."; exit 0
+  fi
+done
+while read -r mp; do
+  case $mp in /|/boot*|/efi|/home*|/var*|/usr*|\[SWAP\]) echo "Recusado: $dev está em uso pelo sistema ($mp)." >&2; exit 1 ;; esac
+done < <(findmnt -rn -S "$dev" -o TARGET || true)
+
+nome=$(printf '%s' "${rotulo:-${uuid:0:8}}" | tr -c 'A-Za-z0-9._-' '_' | tr 'A-Z' 'a-z')
+mp=/mnt/jogos-$nome
+uid=$(id -u "$usuario"); gid=$(id -g "$usuario")
+base="nofail,x-gvfs-show,x-gvfs-name=Jogos%20${rotulo:-$nome},x-systemd.device-timeout=10s"
+case $tipo in
+  ext4|xfs|f2fs) fs=$tipo; opts="defaults,noatime,$base" ;;
+  btrfs)         fs=btrfs; opts="defaults,noatime,compress=zstd:1,$base" ;;
+  ntfs|ntfs3)    fs=ntfs3; opts="uid=$uid,gid=$gid,umask=022,windows_names,prealloc,$base"
+                 echo "Aviso: jogos do Windows via Proton funcionam melhor em ext4/btrfs que em NTFS." ;;
+  exfat)         fs=exfat; opts="uid=$uid,gid=$gid,umask=022,$base" ;;
+  *) echo "Sistema de arquivos não suportado: ${tipo:-desconhecido}" >&2; exit 1 ;;
+esac
+
+echo "Disco:   $dev (${tipo}, rótulo: ${rotulo:-nenhum})"
+echo "Destino: $mp"
+cp -a /etc/fstab "/etc/fstab.startraker-$(date +%Y%m%d-%H%M%S)"
+# se o GNOME já tinha montado em /run/media, desmonta antes
+findmnt -rn -S "$dev" -o TARGET | while read -r m; do umount "$m"; done
+mkdir -p "$mp"
+printf '\n# Disco de jogos (Startraker Central, %s)\nUUID=%s %s %s %s 0 0\n' "$(date +%F)" "$uuid" "$mp" "$fs" "$opts" >> /etc/fstab
+systemctl daemon-reload
+mount "$mp"
+if [[ $fs != ntfs3 && $fs != exfat ]]; then
+  # disco novo (vazio ou só lost+found): passa a raiz para o usuário; senão cria só a pasta do Steam
+  if [[ -z $(ls -A "$mp" | grep -vx lost+found) ]]; then chown "$uid:$gid" "$mp"; fi
+  install -d -o "$uid" -g "$gid" "$mp/SteamLibrary"
+else
+  mkdir -p "$mp/SteamLibrary"
+fi
+echo "Pronto: $mp montado e no fstab (monta sozinho no boot; se o disco faltar, o boot segue normal)."
+echo "No Steam: Configurações → Armazenamento → Adicionar unidade → $mp/SteamLibrary"

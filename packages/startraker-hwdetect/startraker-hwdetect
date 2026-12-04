@@ -1,22 +1,30 @@
 #!/usr/bin/env bash
 # startraker-hwdetect: detecta CPU/GPU e indica (ou instala) os pacotes certos.
 # Uso: startraker-hwdetect            -> só mostra o diagnóstico e a lista
-#      startraker-hwdetect --install  -> instala com pacman (precisa de root)
-#      startraker-hwdetect --list     -> imprime só os nomes dos pacotes (para o instalador)
+#      startraker-hwdetect --install  -> instala drivers + extras e liga os serviços (root)
+#      startraker-hwdetect --extras   -> só extras de hardware e serviços, sem drivers de vídeo
+#                                        (o instalador usa este: os drivers ficam com o chwd)
+#      startraker-hwdetect --list     -> imprime só os nomes dos pacotes
 set -euo pipefail
 
 MODE=show
 case "${1:-}" in
   --install) MODE=install ;;
   --list)    MODE=list ;;
-  -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+  --extras)  MODE=extras ;;
+  -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
   "") ;;
   *) echo "opção desconhecida: $1" >&2; exit 2 ;;
 esac
 
-pkgs=()
+pkgs=()      # drivers (no instalador, quem cuida é o chwd)
+extras=()    # extras de hardware (sempre instalados pelo --extras/--install)
+servicos=()  # serviços do systemd a ligar
 notes=()
 add() { for p in "$@"; do [[ " ${pkgs[*]} " == *" $p "* ]] || pkgs+=("$p"); done; }
+extra() { for p in "$@"; do [[ " ${extras[*]} " == *" $p "* ]] || extras+=("$p"); done; }
+servico() { for s in "$@"; do [[ " ${servicos[*]} " == *" $s "* ]] || servicos+=("$s"); done; }
+dmi() { cat "/sys/class/dmi/id/$1" 2>/dev/null || true; }
 
 # ---- CPU: microcódigo e nível x86-64 ----
 if grep -q GenuineIntel /proc/cpuinfo; then add intel-ucode; cpu=Intel
@@ -33,7 +41,7 @@ fi
 
 # ---- GPUs (classe 03xx = vídeo) ----
 mapfile -t gpus < <(lspci -nn -d ::0300; lspci -nn -d ::0302; lspci -nn -d ::0380)
-has_nv=0; has_amd=0; has_intel=0
+has_nv=0; has_amd=0; has_intel=0; nv_ampere=0
 for g in "${gpus[@]}"; do
   [[ -z $g ]] && continue
   id=$(grep -oE '\[[0-9a-f]{4}:[0-9a-f]{4}\]' <<<"$g" | tail -1 | tr -d '[]')
@@ -42,6 +50,7 @@ for g in "${gpus[@]}"; do
     10de)
       has_nv=1
       # Turing (0x1e00) em diante usa o módulo aberto; antes disso, ramo legado 580xx
+      (( 16#$dev >= 16#2200 )) && nv_ampere=1
       if (( 16#$dev >= 16#1e00 )); then
         add nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings
       else
@@ -53,23 +62,53 @@ for g in "${gpus[@]}"; do
   esac
 done
 
+# notebook? (tem bateria)
+notebook=0; compgen -G '/sys/class/power_supply/BAT*' >/dev/null && notebook=1
+
 # híbrido (notebook iGPU + NVIDIA)
 if (( has_nv && (has_amd || has_intel) )); then
-  add switcheroo-control nvidia-prime
+  extra switcheroo-control nvidia-prime; servico switcheroo-control.service
   notes+=("Gráfico híbrido: use 'prime-run <app>' ou o menu 'Iniciar com placa dedicada'.")
+fi
+# NVIDIA em notebook: Dynamic Boost (nvidia-powerd, vem no nvidia-utils; só Ampere 0x2200 em diante)
+if (( has_nv && notebook && nv_ampere )); then
+  servico nvidia-powerd.service
+  notes+=("NVIDIA em notebook: Dynamic Boost ligado (nvidia-powerd).")
+fi
+
+# ---- modelos com suporte extra ----
+fab=$(dmi sys_vendor); modelo=$(dmi product_name)
+if [[ $fab == Acer* ]]; then
+  if [[ $modelo == "Predator PT316-51s" ]]; then
+    extra startraker-acer-predator
+    notes+=("Acer Predator PT316-51s: botão Turbo, perfis, ventoinhas e RGB do teclado (app 'Turbo e RGB').")
+  elif [[ $modelo == Predator* || $modelo == Nitro* ]]; then
+    notes+=("Acer $modelo: o painel Turbo/RGB do Startraker foi testado só no PT316-51s e não é instalado aqui.")
+  fi
 fi
 (( ${#gpus[@]} )) || notes+=("Nenhuma GPU encontrada (VM sem vídeo?).")
 grep -qi hypervisor /proc/cpuinfo && notes+=("Máquina virtual detectada.")
 
+ligar_servicos() {
+  for s in "${servicos[@]}"; do
+    systemctl enable "$s" >/dev/null 2>&1 && echo "serviço ligado: $s" || echo "aviso: não deu para ligar $s"
+  done
+}
+
 case $MODE in
-  list) printf '%s\n' "${pkgs[@]}" ;;
-  show|install)
+  list) printf '%s\n' "${pkgs[@]}" "${extras[@]}" ;;
+  show|install|extras)
     echo "CPU: $cpu (x86-64-$level)"
+    echo "Máquina: ${fab:-?} ${modelo:-?}$( (( notebook )) && echo ' (notebook)')"
     for g in "${gpus[@]}"; do [[ -n $g ]] && echo "GPU: ${g#* }"; done
     for n in "${notes[@]}"; do echo "• $n"; done
-    echo "Pacotes: ${pkgs[*]}"
-    if [[ $MODE == install ]]; then
+    echo "Drivers: ${pkgs[*]:-nenhum}"
+    echo "Extras: ${extras[*]:-nenhum}"
+    echo "Serviços: ${servicos[*]:-nenhum}"
+    if [[ $MODE != show ]]; then
       [[ $EUID -eq 0 ]] || { echo "rode como root para instalar" >&2; exit 1; }
-      pacman -S --needed --noconfirm "${pkgs[@]}"
+      inst=("${extras[@]}"); [[ $MODE == install ]] && inst=("${pkgs[@]}" "${extras[@]}")
+      (( ${#inst[@]} )) && pacman -S --needed --noconfirm "${inst[@]}"
+      ligar_servicos
     fi ;;
 esac

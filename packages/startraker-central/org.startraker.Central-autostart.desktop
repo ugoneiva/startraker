@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Startraker Central
+Comment=Boas-vindas do Startraker
+Exec=startraker-central --boas-vindas
+Icon=startraker
+NoDisplay=true
+X-GNOME-Autostart-Delay=4

@@ -1,0 +1,10 @@
+[Unit]
+Description=Startraker: aviso de reinício necessário
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/startraker/reinicio-avisar
+
+[Install]
+WantedBy=graphical-session.target

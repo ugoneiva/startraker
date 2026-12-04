@@ -1,0 +1,13 @@
+_ativar() {
+  # leitor de token/cartão sob demanda
+  systemctl enable pcscd.socket >/dev/null 2>&1 || true
+  # firewall: bloqueia conexões de entrada, libera as de saída
+  if [ -f /etc/ufw/ufw.conf ]; then
+    sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+    systemctl enable ufw.service >/dev/null 2>&1 || true
+  fi
+}
+post_install() {
+  _ativar
+  echo ":: Para capturar pacotes no Wireshark sem sudo: sudo usermod -aG wireshark \$USER (ou pelo Startraker Central)"
+}

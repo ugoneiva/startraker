@@ -1,17 +1,18 @@
 # Maintainer: Startraker Project
 pkgname=startraker-settings
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Startraker: padrões do GNOME via dconf de sistema"
 arch=('any')
 url="https://github.com/ugoneiva/startraker"
 license=('GPL-3.0-or-later')
 depends=(dconf startraker-temas)
-source=(dconf-profile-user 00-startraker startraker-dconf.hook)
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+source=(dconf-profile-user 00-startraker startraker-dconf.hook startraker.palette)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm644 dconf-profile-user "$pkgdir/etc/dconf/profile/user"
   install -Dm644 00-startraker "$pkgdir/etc/dconf/db/startraker.d/00-startraker"
   install -Dm644 startraker-dconf.hook "$pkgdir/usr/share/libalpm/hooks/startraker-dconf.hook"
+  install -Dm644 startraker.palette "$pkgdir/etc/skel/.local/share/org.gnome.Ptyxis/palettes/startraker.palette"
 }

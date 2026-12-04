@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-base
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="Startraker: metapacote da base do sistema (kernel Zen, btrfs/snapper, zram, áudio, rede)"
 arch=('any')
@@ -21,6 +21,24 @@ depends=(
   # rede, bluetooth, energia, firmware
   networkmanager bluez bluez-utils power-profiles-daemon fwupd
   # utilidades
-  sudo git nano vim htop man-db man-pages bash-completion fastfetch
+  sudo git nano vim htop man-db man-pages bash-completion fastfetch pciutils libnotify
+  # snapshots com interface gráfica
+  btrfs-assistant
+  # terminal: fish (opcional como shell), starship, btop, eza, bat, zoxide
+  fish starship btop eza bat zoxide
   startraker-hwdetect startraker-keyring
 )
+install=startraker-base.install
+source=(startraker-reinicio.hook reinicio-marcar reinicio-avisar startraker-reinicio.service
+        startraker-reinicio.path startraker.fish starship.toml)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  # aviso de reinício necessário
+  install -Dm644 startraker-reinicio.hook "$pkgdir/usr/share/libalpm/hooks/90-startraker-reinicio.hook"
+  install -Dm755 reinicio-marcar reinicio-avisar -t "$pkgdir/usr/lib/startraker/"
+  install -Dm644 startraker-reinicio.service startraker-reinicio.path -t "$pkgdir/usr/lib/systemd/user/"
+  # fish e prompt
+  install -Dm644 startraker.fish "$pkgdir/usr/share/fish/vendor_conf.d/startraker.fish"
+  install -Dm644 starship.toml "$pkgdir/usr/share/startraker/starship.toml"
+}

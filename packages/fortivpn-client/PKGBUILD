@@ -1,0 +1,39 @@
+# Maintainer: Startraker Project
+# Cliente de VPN IPsec para FortiGate (projeto do mantenedor do Startraker, GPL-3.0).
+# Para atualizar: troque _commit (e pkgver quando sair versão nova).
+pkgname=fortivpn-client
+pkgver=0.4.2
+pkgrel=1
+_commit=6e885f02586d13ad88ebfa59227268fceaef513b
+pkgdesc="Cliente gráfico de VPN IPsec para FortiGate (strongSwan + D-Bus/polkit, sem pkexec)"
+arch=('x86_64')
+url="https://github.com/ugoneiva/fortigate_vpn_ipsec"
+license=('GPL-3.0-only')
+depends=('strongswan' 'polkit' 'dbus' 'gtk3' 'libx11' 'libxcursor' 'libxrandr' 'libxinerama' 'libxi' 'libxxf86vm' 'libglvnd')
+makedepends=('go' 'git' 'gcc' 'pkgconf' 'mesa')
+optdepends=('strongswan-ikev1: IKEv1 + XAuth (FortiGate dialup); o strongswan 6.x do Arch vem sem IKEv1')
+install=fortivpn-client.install
+source=("$pkgname::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname"
+  export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
+  export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
+  go build -o fortivpn-daemon ./cmd/fortivpn-daemon
+  go build -o fortivpn-gui ./cmd/fortivpn-gui
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 fortivpn-daemon "$pkgdir/usr/lib/fortivpn-client/fortivpn-daemon"
+  install -Dm755 fortivpn-gui    "$pkgdir/usr/bin/fortivpn-gui"
+  cd packaging
+  install -Dm644 fortivpn-daemon.service         "$pkgdir/usr/lib/systemd/system/fortivpn-daemon.service"
+  install -Dm644 dev.fortivpn.Helper1.service    "$pkgdir/usr/share/dbus-1/system-services/dev.fortivpn.Helper1.service"
+  install -Dm644 dev.fortivpn.Helper1.conf       "$pkgdir/usr/share/dbus-1/system.d/dev.fortivpn.Helper1.conf"
+  install -Dm644 dev.fortivpn.helper.policy      "$pkgdir/usr/share/polkit-1/actions/dev.fortivpn.helper.policy"
+  install -Dm644 fortivpn-client.desktop         "$pkgdir/usr/share/applications/fortivpn-client.desktop"
+  install -Dm644 ../internal/guiapp/assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/fortivpn-client.svg"
+  install -Dm644 ../LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

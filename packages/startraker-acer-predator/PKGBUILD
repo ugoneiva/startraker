@@ -1,0 +1,29 @@
+# Maintainer: Startraker Project
+# Turbo, perfis, ventoinhas e RGB do teclado do Acer Predator Triton 300 SE (PT316-51s).
+# O startraker-hwdetect instala este pacote só nesse modelo; o serviço também confere o modelo.
+pkgname=startraker-acer-predator
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Startraker: botão Turbo, perfis, ventoinhas e RGB do teclado do Acer Predator PT316-51s"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(python python-gobject gtk4 libadwaita acpi_call-dkms)
+install=startraker-acer-predator.install
+backup=(etc/acer-predator.json)
+source=(acer-predatord acer-predator acer-rgb acer-predatord.service org.startraker.AcerPredator.desktop
+        org.startraker.AcerPredator.svg)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 acer-predatord "$pkgdir/usr/lib/startraker/acer-predatord"
+  install -Dm755 acer-predator  "$pkgdir/usr/bin/acer-predator"
+  install -Dm755 acer-rgb       "$pkgdir/usr/bin/acer-rgb"
+  install -Dm644 acer-predatord.service "$pkgdir/usr/lib/systemd/system/acer-predatord.service"
+  install -Dm644 org.startraker.AcerPredator.desktop -t "$pkgdir/usr/share/applications/"
+  install -Dm644 org.startraker.AcerPredator.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
+  # botão Turbo e perfis: acer_wmi no modo Predator v4; RGB: acpi_call
+  install -d "$pkgdir/etc/modprobe.d" "$pkgdir/etc/modules-load.d"
+  echo "options acer_wmi predator_v4=1" > "$pkgdir/etc/modprobe.d/startraker-acer-predator.conf"
+  echo acpi_call > "$pkgdir/etc/modules-load.d/startraker-acpi_call.conf"
+}

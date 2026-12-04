@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Startraker: o shell padrão continua sendo o bash. O fish vem instalado e pode ser
+# ativado pelo usuário no Startraker Central (Ferramentas → Shell) ou com: chsh -s /usr/bin/fish
+exit 0

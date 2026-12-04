@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Acer Predator — painel leve (GTK4/libadwaita) para o PT316-51s: perfis, Turbo, ventoinhas e RGB do teclado.
+
+Não roda nada como root: conversa com o serviço acer-predatord por /run/acer-predator.sock (grupo wheel).
+"""
+import json, socket, sys
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+
+SOCK = "/run/acer-predator.sock"
+PERFIS = {"low-power": "Economia máxima", "quiet": "Silencioso", "balanced": "Equilibrado",
+          "balanced-performance": "Equilibrado com desempenho", "performance": "Desempenho (Turbo)"}
+MODOS = [("cor", None, "Cor fixa por zona"), ("efeito", "arco-iris", "Arco-íris"),
+         ("efeito", "respiracao", "Respiração"), ("efeito", "onda", "Onda")]
+PRESETS = [("Predator RGB", ["ff0000", "00ff00", "0000ff"]), ("Ciano de fábrica", ["00aec7"]),
+           ("Vermelho", ["ff0000"]), ("Branco", ["ffffff"]), ("Desligar", ["000000"])]
+ZONAS = ("Zona esquerda", "Zona do meio", "Zona direita")
+
+
+class Cliente:
+    def __init__(self):
+        self.s = None
+
+    def pedir(self, **req):
+        for tentativa in (1, 2):
+            try:
+                if self.s is None:
+                    self.s = socket.socket(socket.AF_UNIX); self.s.settimeout(3); self.s.connect(SOCK)
+                    self.f = self.s.makefile("rwb")
+                self.f.write((json.dumps(req) + "\n").encode()); self.f.flush()
+                resp = json.loads(self.f.readline())
+                if "erro" in resp:
+                    raise RuntimeError(resp["erro"])
+                return resp
+            except (OSError, ValueError):
+                self.s = None
+                if tentativa == 2:
+                    raise
+
+
+def rgba(hexcor):
+    c = Gdk.RGBA(); c.parse("#" + hexcor); return c
+
+
+def hexde(c):
+    return "".join(f"{round(v * 255):02x}" for v in (c.red, c.green, c.blue))
+
+
+class Janela(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Acer Predator", default_width=520, default_height=760)
+        self.cli, self.preenchendo, self.perfis = Cliente(), False, []
+
+        self.banner = Adw.Banner(title="Serviço acer-predatord indisponível", revealed=False)
+        page = Adw.PreferencesPage()
+
+        # ---- desempenho
+        g = Adw.PreferencesGroup(title="Desempenho", description="O botão Turbo do teclado também alterna o modo.")
+        self.turbo = Adw.SwitchRow(title="Turbo", subtitle="Perfil de desempenho máximo e ventoinhas aceleradas")
+        self.turbo.connect("notify::active", self.on_turbo)
+        self.perfil = Adw.ComboRow(title="Perfil de energia", model=Gtk.StringList())
+        self.perfil.connect("notify::selected", self.on_perfil)
+        self.fans = Adw.ActionRow(title="Ventoinhas", subtitle="—")
+        self.temps = Adw.ActionRow(title="Temperaturas", subtitle="—")
+        for w in (self.turbo, self.perfil, self.fans, self.temps):
+            g.add(w)
+        page.add(g)
+
+        # ---- iluminação
+        g = Adw.PreferencesGroup(title="Iluminação do teclado", description="3 zonas RGB")
+        self.modo = Adw.ComboRow(title="Modo", model=Gtk.StringList.new([m[2] for m in MODOS]))
+        self.modo.connect("notify::selected", self.on_modo)
+        g.add(self.modo)
+        self.mesma = Adw.SwitchRow(title="Mesma cor nas 3 zonas")
+        self.mesma.connect("notify::active", self.on_mesma)
+        g.add(self.mesma)
+        self.botoes, self.linhas_zona = [], []
+        for i, nome in enumerate(ZONAS):
+            b = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+            b.connect("notify::rgba", self.on_cor, i)
+            linha = Adw.ActionRow(title=nome); linha.add_suffix(b)
+            g.add(linha); self.botoes.append(b); self.linhas_zona.append(linha)
+        self.vel = Adw.SpinRow.new_with_range(1, 10, 1); self.vel.set_title("Velocidade do efeito")
+        self.vel.connect("notify::value", self.on_ajuste, "vel")
+        self.fps = Adw.SpinRow.new_with_range(1, 15, 1); self.fps.set_title("Fluidez (quadros/s)")
+        self.fps.set_subtitle("Cada quadro pausa a CPU por alguns ms; para jogos, prefira cor fixa")
+        self.fps.connect("notify::value", self.on_ajuste, "fps")
+        g.add(self.vel); g.add(self.fps)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Atalhos")
+        caixa = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, row_spacing=6,
+                            column_spacing=6, homogeneous=True)
+        for nome, cores in PRESETS:
+            b = Gtk.Button(label=nome); b.add_css_class("pill" if nome != "Desligar" else "destructive-action")
+            b.connect("clicked", self.on_preset, cores); caixa.append(b)
+        g.add(caixa); page.add(g)
+
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.add_top_bar(self.banner); tv.set_content(page)
+        self.set_content(tv)
+        self.atualizar()
+        GLib.timeout_add_seconds(2, self.atualizar)
+
+    # ---- comunicação
+    def pedir(self, **req):
+        try:
+            r = self.cli.pedir(**req); self.banner.set_revealed(False); return r
+        except Exception as e:
+            self.banner.set_title(f"Serviço indisponível: {e}"); self.banner.set_revealed(True); return None
+
+    def atualizar(self):
+        s = self.pedir(cmd="estado", sensores=self.is_visible())
+        if not s:
+            return True
+        self.preenchendo = True
+        try:
+            if s["perfis"] != self.perfis:
+                self.perfis = s["perfis"]
+                self.perfil.set_model(Gtk.StringList.new([PERFIS.get(p, p) for p in self.perfis]))
+            if s["perfil"] in self.perfis:
+                self.perfil.set_selected(self.perfis.index(s["perfil"]))
+            self.turbo.set_active(s["turbo"])
+            if s.get("ventoinhas_rpm"):
+                self.fans.set_subtitle(" · ".join(f"{n} {v} rpm" for n, v in zip(("CPU", "GPU"), s["ventoinhas_rpm"])))
+            if s.get("temperaturas_c"):
+                self.temps.set_subtitle(" · ".join(f"{t} °C" for t in s["temperaturas_c"] if t))
+            rgb = s["rgb"]
+            idx = 0 if rgb["modo"] == "cor" else next(i for i, m in enumerate(MODOS) if m[1] == rgb["efeito"])
+            self.modo.set_selected(idx)
+            for b, c in zip(self.botoes, rgb["cores"]):
+                if hexde(b.get_rgba()) != c:
+                    b.set_rgba(rgba(c))
+            self.vel.set_value(rgb.get("vel", 4)); self.fps.set_value(rgb.get("fps", 4))
+            self.ajustar_visibilidade(rgb)
+            erro = s.get("erro_rgb") or s.get("erro_turbo")
+            if erro:
+                self.banner.set_title(erro); self.banner.set_revealed(True)
+        finally:
+            self.preenchendo = False
+        return True
+
+    def ajustar_visibilidade(self, rgb):
+        efeito = rgb["modo"] == "efeito"
+        so_uma = efeito and rgb["efeito"] in ("respiracao", "onda")
+        arco = efeito and rgb["efeito"] == "arco-iris"
+        self.mesma.set_visible(not efeito)
+        unica = so_uma or self.mesma.get_active()
+        self.linhas_zona[0].set_title("Cor do efeito" if so_uma else ("Cor do teclado" if unica else ZONAS[0]))
+        self.linhas_zona[0].set_visible(not arco)
+        for l in self.linhas_zona[1:]:
+            l.set_visible(not efeito and not unica)
+        self.vel.set_visible(efeito); self.fps.set_visible(efeito)
+
+    # ---- eventos
+    def on_turbo(self, row, _):
+        if not self.preenchendo:
+            self.pedir(cmd="turbo", ligar=row.get_active()); self.atualizar()
+
+    def on_perfil(self, row, _):
+        if not self.preenchendo and 0 <= row.get_selected() < len(self.perfis):
+            self.pedir(cmd="perfil", nome=self.perfis[row.get_selected()]); self.atualizar()
+
+    def on_modo(self, row, _):
+        if self.preenchendo:
+            return
+        modo, efeito, _ = MODOS[row.get_selected()]
+        req = {"modo": modo} | ({"efeito": efeito} if efeito else {})
+        self.pedir(cmd="rgb", **req); self.atualizar()
+
+    def on_mesma(self, row, _):
+        if self.preenchendo:
+            return
+        if row.get_active():
+            self.pedir(cmd="rgb", cores=[hexde(self.botoes[0].get_rgba())])
+        self.atualizar()
+
+    def on_cor(self, botao, _, i):
+        if self.preenchendo:
+            return
+        cores = [hexde(b.get_rgba()) for b in self.botoes]
+        if i == 0 and (self.mesma.get_active() or self.modo.get_selected() > 0):
+            cores = [cores[0]]
+        self.pedir(cmd="rgb", cores=cores)
+
+    def on_ajuste(self, row, _, chave):
+        if not self.preenchendo:
+            self.pedir(cmd="rgb", **{chave: int(row.get_value())})
+
+    def on_preset(self, _, cores):
+        self.preenchendo = True
+        self.mesma.set_active(len(cores) == 1)
+        self.preenchendo = False
+        self.pedir(cmd="rgb", modo="cor", cores=cores); self.atualizar()
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.startraker.AcerPredator")
+
+    def do_activate(self):
+        (self.props.active_window or Janela(self)).present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))

@@ -1,0 +1,29 @@
+# Maintainer: Startraker Project
+# Dicionário VERO (ortografia pt-BR) + hifenização, do repositório oficial de dicionários do LibreOffice.
+# Os repositórios do Arch/CachyOS não trazem pt-BR. Para atualizar: troque _commit e os sha256sums.
+pkgname=startraker-dicionario-pt-br
+_commit=79195b017e6d70151337856c59e7d13d311d6630
+pkgver=20261124
+pkgrel=1
+pkgdesc="Dicionário de português do Brasil (VERO) e hifenização para LibreOffice, Firefox e hunspell"
+arch=('any')
+url="https://github.com/LibreOffice/dictionaries/tree/master/pt_BR"
+license=('LGPL-3.0-only' 'MPL-2.0')
+provides=('hunspell-pt_br' 'hyphen-pt_br')
+_base="https://raw.githubusercontent.com/LibreOffice/dictionaries/${_commit}/pt_BR"
+source=("$_base/pt_BR.dic" "$_base/pt_BR.aff" "$_base/hyph_pt_BR.dic" "$_base/README_pt_BR.txt" "$_base/README_hyph_pt_BR.txt")
+sha256sums=('a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183'
+            '21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865'
+            'a8eb1a64e4af4649c739211b397fa37b01f9d5774cf558fe3895fc3f26fd33a4'
+            '9974ce691fdc1fe731717d7a2dc668244405fdc2bf9bf3367eb9b29e85177c88'
+            '07400608865ce4c964cc443a9f354c733ca7f3f7d31f4463222b927cb7c54b87')
+
+package() {
+  install -Dm644 pt_BR.dic pt_BR.aff -t "$pkgdir/usr/share/hunspell/"
+  install -Dm644 hyph_pt_BR.dic -t "$pkgdir/usr/share/hyphen/"
+  # caminhos antigos (myspell) que alguns programas ainda procuram
+  install -d "$pkgdir/usr/share/myspell/dicts"
+  for f in pt_BR.dic pt_BR.aff; do ln -s "/usr/share/hunspell/$f" "$pkgdir/usr/share/myspell/dicts/$f"; done
+  ln -s /usr/share/hyphen/hyph_pt_BR.dic "$pkgdir/usr/share/myspell/dicts/hyph_pt_BR.dic"
+  install -Dm644 README_pt_BR.txt README_hyph_pt_BR.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

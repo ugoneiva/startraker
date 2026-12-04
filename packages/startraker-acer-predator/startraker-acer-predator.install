@@ -1,0 +1,12 @@
+post_install() {
+  systemctl enable acer-predatord.service >/dev/null 2>&1 || true
+  echo ":: Reinicie para o botão Turbo funcionar (acer_wmi passa a carregar com predator_v4=1)."
+  echo ":: App: 'Turbo e RGB (Acer Predator)'; terminal: acer-rgb ajuda"
+}
+post_upgrade() {
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl try-restart acer-predatord.service >/dev/null 2>&1 || true
+}
+pre_remove() {
+  systemctl disable --now acer-predatord.service >/dev/null 2>&1 || true
+}

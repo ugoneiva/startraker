@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Startraker Central: boas-vindas, aplicativos opcionais e ferramentas do sistema.
+
+Toda instalação roda num terminal embutido, à vista do usuário: o sudo pede a senha ali mesmo,
+o pacman mostra o que vai fazer, e nada roda como root em segundo plano.
+
+Uso:  startraker-central                abre o app
+      startraker-central --boas-vindas  abre só se o usuário não desligou "Abrir ao entrar"
+"""
+import json, os, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "startraker/central.json"
+REINICIO = Path("/run/startraker/reinicio-necessario")
+DISCO = "/usr/lib/startraker/disco-jogos"
+NV_SYNC = "/usr/lib/startraker/flatpak-nvidia-sync"
+REPO_URL = "https://github.com/ugoneiva/startraker"
+
+
+def conf():
+    try:
+        return json.loads(CONF.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def salvar_conf(c):
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    CONF.write_text(json.dumps(c, indent=1))
+
+
+if "--boas-vindas" in sys.argv:
+    if Path("/run/archiso").exists() or not conf().get("abrir_ao_entrar", True):
+        sys.exit(0)
+
+import gi  # noqa: E402
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); gi.require_version("Vte", "3.91")
+from gi.repository import Adw, Gio, GLib, Gtk, Vte  # noqa: E402
+
+
+def tem(cmd):
+    return shutil.which(cmd) is not None
+
+
+def pacman_tem(*pkgs):
+    return subprocess.run(["pacman", "-Q", *pkgs], capture_output=True).returncode == 0
+
+
+def pacman_algum(*pkgs):
+    return any(pacman_tem(p) for p in pkgs)
+
+
+def flatpak_tem(app):
+    return tem("flatpak") and subprocess.run(["flatpak", "info", app], capture_output=True).returncode == 0
+
+
+def gpu():
+    try:
+        out = subprocess.run(["lspci", "-nn"], capture_output=True, text=True).stdout.lower()
+    except OSError:
+        return ""
+    vga = [l for l in out.splitlines() if "vga" in l or "3d controller" in l or "display controller" in l]
+    if any("[10de:" in l for l in vga):
+        return "nvidia"
+    if any("[1002:" in l for l in vga):
+        return "amd"
+    return ""
+
+
+def os_nome():
+    try:
+        for l in open("/etc/os-release"):
+            if l.startswith("PRETTY_NAME="):
+                return l.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "Startraker Linux"
+
+
+def sh_pacman(pkgs, confirmar=False):
+    return f"sudo pacman -S --needed {'' if confirmar else '--noconfirm '}{' '.join(pkgs)}"
+
+
+def sh_flatpak(apps):
+    return ("flatpak remotes --columns=name | grep -qx flathub || "
+            "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; "
+            f"flatpak install -y flathub {' '.join(apps)}")
+
+
+def sh_aur(pkgs):
+    return f"paru -S --needed --skipreview {' '.join(pkgs)}" if tem("paru") else \
+        "echo 'O paru não está instalado: instale a Loja de aplicativos (pamac/paru) antes.'; false"
+
+
+OLLAMA = {"nvidia": "ollama-cuda", "amd": "ollama-rocm"}.get(gpu(), "ollama-vulkan")
+IRPF_SH = ('for a in $(date +%Y) $(( $(date +%Y) - 1 )); do '
+           'flatpak install -y flathub br.gov.fazenda.receita.irpf$a && break; done')
+NUCLEOS = ["retroarch", "retroarch-assets-xmb", "retroarch-assets-ozone", "libretro-core-info", "libretro-overlays",
+           "libretro-shaders-slang", "libretro-nestopia", "libretro-snes9x", "libretro-genesis-plus-gx",
+           "libretro-mgba", "libretro-gambatte", "libretro-beetle-psx-hw", "libretro-mupen64plus-next",
+           "libretro-flycast", "libretro-ppsspp", "libretro-melonds", "libretro-scummvm"]
+
+# (grupo, descrição, [(título, subtítulo, comando, instalado?)])
+CATALOGO = [
+    ("Segurança / SOC", "O mesmo perfil oferecido no instalador.", [
+        ("Perfil Segurança/SOC",
+         "VPNs (OpenVPN, OpenConnect, strongSwan, L2TP, WireGuard, FortiGate), nmap, Wireshark, Remmina, ufw e token A3",
+         sh_pacman(["startraker-seguranca"]), lambda: pacman_tem("startraker-seguranca")),
+        ("IKEv1 para FortiGate",
+         "strongSwan recompilado com IKEv1/XAuth (substitui o strongswan; o pacman vai perguntar)",
+         sh_pacman(["strongswan-ikev1"], confirmar=True), lambda: pacman_tem("strongswan-ikev1")),
+    ]),
+    ("Desenvolvimento", "", [
+        ("Linguagens e ferramentas", "Go, Node.js + npm, Python (pip e uv) e GitHub CLI",
+         sh_pacman(["go", "nodejs", "npm", "python-pip", "uv", "github-cli"]),
+         lambda: pacman_tem("go", "nodejs", "npm", "uv", "github-cli")),
+        ("Contêineres sem root", "Podman e Distrobox (outras distros dentro do Startraker)",
+         sh_pacman(["podman", "distrobox"]), lambda: pacman_tem("podman", "distrobox")),
+        ("Máquinas virtuais", "virt-manager com QEMU/KVM",
+         sh_pacman(["virt-manager", "qemu-desktop", "libvirt", "dnsmasq", "edk2-ovmf"]) +
+         " && sudo systemctl enable --now libvirtd.socket && sudo usermod -aG libvirt $USER"
+         " && echo 'Saia e entre na sessão para usar o grupo libvirt.'",
+         lambda: pacman_tem("virt-manager", "libvirt")),
+    ]),
+    ("Inteligência artificial local", "", [
+        ("Ollama", f"Modelos de IA rodando na sua máquina (pacote escolhido para a sua placa: {OLLAMA})",
+         sh_pacman([OLLAMA]) + " && sudo systemctl enable --now ollama.service"
+         " && echo 'Teste com: ollama run qwen3:4b'",
+         lambda: pacman_algum("ollama", "ollama-cuda", "ollama-rocm", "ollama-vulkan")),
+    ]),
+    ("Escritório e comunicação", "Instalados pelo Flathub. O LibreOffice em português já vem no sistema.", [
+        ("ONLYOFFICE", "Editor compatível com documentos do Microsoft Office",
+         sh_flatpak(["org.onlyoffice.desktopeditors"]), lambda: flatpak_tem("org.onlyoffice.desktopeditors")),
+        ("Teams for Linux", "Cliente do Microsoft Teams",
+         sh_flatpak(["com.github.IsmaelMartinez.teams_for_linux"]),
+         lambda: flatpak_tem("com.github.IsmaelMartinez.teams_for_linux")),
+        ("Betterbird", "E-mail e agenda (baseado no Thunderbird)",
+         sh_flatpak(["eu.betterbird.Betterbird"]), lambda: flatpak_tem("eu.betterbird.Betterbird")),
+        ("Google Chrome", "Navegador do Google",
+         sh_flatpak(["com.google.Chrome"]), lambda: flatpak_tem("com.google.Chrome")),
+        ("AnyDesk", "Acesso remoto",
+         sh_flatpak(["com.anydesk.Anydesk"]), lambda: flatpak_tem("com.anydesk.Anydesk")),
+        ("IRPF", "Declaração do Imposto de Renda (Receita Federal), versão mais recente no Flathub",
+         sh_flatpak([]).split("; flatpak install")[0] + "; " + IRPF_SH,
+         lambda: any(flatpak_tem(f"br.gov.fazenda.receita.irpf{a}") for a in range(2025, 2040))),
+    ]),
+    ("Jogos", "", [
+        ("Perfil Gamer", "Steam, Lutris, Heroic, Wine/Proton CachyOS, MangoHud, GameMode e gamescope",
+         sh_pacman(["startraker-gaming"]), lambda: pacman_tem("startraker-gaming")),
+        ("ProtonUp-Qt", "Baixa versões do Proton-GE e Wine-GE para Steam e Lutris",
+         sh_flatpak(["net.davidotek.pupgui2"]), lambda: flatpak_tem("net.davidotek.pupgui2")),
+        ("Retrô: RetroArch", "Emuladores de NES, SNES, Mega Drive, GBA, PS1, N64, Dreamcast, PSP, DS e ScummVM",
+         sh_pacman(NUCLEOS) + " && mkdir -p ~/Jogos-Antigos/{roms,bios,saves,estados,capturas}"
+         " && echo 'Coloque as ROMs em ~/Jogos-Antigos/roms e as BIOS em ~/Jogos-Antigos/bios.'",
+         lambda: pacman_tem("retroarch")),
+        ("Retrô: ES-DE", "Central de jogos estilo console (EmulationStation), do AUR",
+         sh_aur(["emulationstation-de"]) + " && mkdir -p ~/Jogos-Antigos/{roms,bios,saves}",
+         lambda: pacman_tem("emulationstation-de")),
+    ]),
+]
+
+
+class Janela(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Startraker Central", default_width=960, default_height=780)
+        self.ocupado = False
+        self.botoes = []          # (botão, função instalado?, rótulo)
+        self.toasts = Adw.ToastOverlay()
+
+        stack = Adw.ViewStack()
+        stack.add_titled_with_icon(self._inicio(), "inicio", "Início", "go-home-symbolic")
+        stack.add_titled_with_icon(self._apps(), "apps", "Aplicativos", "system-software-install-symbolic")
+        stack.add_titled_with_icon(self._ferramentas(), "ferr", "Ferramentas", "applications-system-symbolic")
+
+        header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE))
+        self.banner = Adw.Banner(title="Há atualizações que só valem depois de reiniciar", button_label="Reiniciar")
+        self.banner.connect("button-clicked", lambda *_: subprocess.Popen(["gnome-session-quit", "--reboot"]))
+
+        # terminal das tarefas
+        self.term = Vte.Terminal(vexpand=True, scrollback_lines=5000)
+        self.term.set_size(100, 14)
+        self.term.connect("child-exited", self._fim)
+        self.tarefa = Gtk.Label(xalign=0, css_classes=["heading"], hexpand=True)
+        fechar = Gtk.Button(icon_name="window-close-symbolic", css_classes=["flat"], tooltip_text="Esconder o terminal")
+        fechar.connect("clicked", lambda *_: self.painel.set_reveal_child(False))
+        topo = Gtk.Box(spacing=8, margin_start=12, margin_end=6, margin_top=6, margin_bottom=6)
+        topo.append(self.tarefa); topo.append(fechar)
+        caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["view"])
+        caixa.append(Gtk.Separator()); caixa.append(topo)
+        moldura = Gtk.ScrolledWindow(child=self.term, min_content_height=260, margin_start=8, margin_end=8,
+                                     margin_bottom=8)
+        caixa.append(moldura)
+        self.painel = Gtk.Revealer(child=caixa, transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
+
+        corpo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        stack.set_vexpand(True)
+        corpo.append(stack); corpo.append(self.painel)
+        tv = Adw.ToolbarView()
+        tv.add_top_bar(header); tv.add_top_bar(self.banner); tv.set_content(corpo)
+        self.toasts.set_child(tv)
+        self.set_content(self.toasts)
+        self._atualizar()
+        GLib.timeout_add_seconds(10, self._checar_reinicio)
+
+    # ------------------------------------------------------------ páginas
+    def _inicio(self):
+        pag = Adw.StatusPage(icon_name="startraker", title=f"Bem-vindo ao {os_nome()}",
+                             description="Arch + CachyOS, kernel Zen e GNOME, prontos para trabalhar e jogar.\n"
+                                         "Aqui você instala o que quiser a mais e ajusta o sistema.")
+        grade = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, min_children_per_line=2,
+                            column_spacing=12, row_spacing=12, homogeneous=True, halign=Gtk.Align.CENTER)
+        for icone, titulo, sub, acao in [
+            ("software-update-available-symbolic", "Atualizar o sistema", "Pacotes, AUR e Flatpak", self.atualizar_sistema),
+            ("computer-symbolic", "Drivers e hardware", "O que o Startraker detectou", self.hardware),
+            ("preferences-desktop-wallpaper-symbolic", "Temas", "Fundos e cor de destaque",
+             lambda: self._abrir(["startraker-temas"])),
+            ("document-revert-symbolic", "Snapshots", "Voltar o sistema no tempo", lambda: self._abrir(["btrfs-assistant"])),
+            ("system-software-install-symbolic", "Loja", "Pamac: repositórios, AUR e Flatpak",
+             lambda: self._abrir(["pamac-manager"], ["gnome-software"])),
+            ("help-about-symbolic", "Projeto no GitHub", "Código, novidades e problemas",
+             lambda: Gio.AppInfo.launch_default_for_uri(REPO_URL, None)),
+        ]:
+            b = Gtk.Button(css_classes=["card"], width_request=230)
+            bx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=14, margin_bottom=14,
+                         margin_start=10, margin_end=10)
+            bx.append(Gtk.Image(icon_name=icone, pixel_size=32))
+            bx.append(Gtk.Label(label=titulo, css_classes=["heading"]))
+            bx.append(Gtk.Label(label=sub, css_classes=["caption", "dim-label"], wrap=True, justify=Gtk.Justification.CENTER))
+            b.set_child(bx); b.connect("clicked", lambda _b, f=acao: f())
+            grade.append(b)
+        abrir = Adw.SwitchRow(title="Abrir o Startraker Central ao entrar na sessão",
+                              active=conf().get("abrir_ao_entrar", True))
+        abrir.connect("notify::active", self._abrir_ao_entrar)
+        lista = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE, margin_top=24)
+        lista.append(abrir)
+        caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        caixa.append(grade); caixa.append(Adw.Clamp(child=lista, maximum_size=600))
+        pag.set_child(caixa)
+        return Gtk.ScrolledWindow(child=pag)
+
+    def _apps(self):
+        pag = Adw.PreferencesPage()
+        for grupo, desc, itens in CATALOGO:
+            g = Adw.PreferencesGroup(title=grupo, description=desc)
+            for titulo, sub, cmd, instalado in itens:
+                row = Adw.ActionRow(title=titulo, subtitle=sub, subtitle_lines=2)
+                b = Gtk.Button(valign=Gtk.Align.CENTER, css_classes=["pill"])
+                b.connect("clicked", lambda _b, t=titulo, c=cmd: self.rodar(f"Instalando: {t}", c))
+                row.add_suffix(b); g.add(row)
+                self.botoes.append((b, instalado))
+            pag.add(g)
+        return pag
+
+    def _ferramentas(self):
+        pag = Adw.PreferencesPage()
+
+        g = Adw.PreferencesGroup(title="Disco de jogos",
+                                 description="Monta um disco ou partição para sempre no mesmo lugar (/mnt/jogos-…) e "
+                                             "cria a pasta SteamLibrary. Também libera o disco para o Steam em Flatpak.")
+        self.discos = Adw.ComboRow(title="Disco", model=Gtk.StringList())
+        g.add(self.discos)
+        montar = Adw.ButtonRow(title="Montar e preparar para jogos", start_icon_name="drive-harddisk-symbolic")
+        montar.connect("activated", self.montar_disco)
+        g.add(montar)
+        pag.add(g)
+
+        g = Adw.PreferencesGroup(title="Terminal")
+        self.fish = Adw.SwitchRow(title="Usar o fish como shell",
+                                  subtitle="Autocompletar com sugestões, prompt Starship e atalhos (eza, bat, zoxide). "
+                                           "Vale a partir do próximo terminal.")
+        self.fish.set_active(os.environ.get("SHELL", "").endswith("fish") or self._shell().endswith("fish"))
+        self.fish.connect("notify::active", self.trocar_shell)
+        g.add(self.fish)
+        pag.add(g)
+
+        g = Adw.PreferencesGroup(title="Ajustes")
+        for titulo, sub, cmd, cond in [
+            ("Wireshark sem sudo", "Permite capturar pacotes com o seu usuário (vale após sair e entrar na sessão)",
+             "sudo usermod -aG wireshark $USER && echo 'Saia e entre na sessão para valer.'", lambda: tem("wireshark")),
+            ("Driver NVIDIA nos apps Flatpak", "Instala a extensão GL da NVIDIA na versão do driver (o Startraker já "
+             "faz isso sozinho a cada atualização do driver)", f"sudo {NV_SYNC}",
+             lambda: pacman_algum("nvidia-utils", "nvidia-580xx-utils")),
+        ]:
+            if not cond():
+                continue
+            row = Adw.ActionRow(title=titulo, subtitle=sub, subtitle_lines=2)
+            b = Gtk.Button(label="Aplicar", valign=Gtk.Align.CENTER, css_classes=["pill"])
+            b.connect("clicked", lambda _b, t=titulo, c=cmd: self.rodar(t, c))
+            row.add_suffix(b); g.add(row)
+        for titulo, sub, cmd, cond in [
+            ("Firewall", "Regras do ufw (entrada bloqueada, saída liberada)", ["gufw"], lambda: tem("gufw")),
+            ("Turbo e RGB (Acer Predator)", "Perfis, botão Turbo, ventoinhas e iluminação do teclado",
+             ["acer-predator"], lambda: tem("acer-predator")),
+            ("VPN FortiGate", "Cliente IPsec do Startraker", ["fortivpn-gui"], lambda: tem("fortivpn-gui")),
+        ]:
+            if not cond():
+                continue
+            row = Adw.ActionRow(title=titulo, subtitle=sub, activatable=True)
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", lambda _r, c=cmd: self._abrir(c))
+            g.add(row)
+        pag.add(g)
+        self._listar_discos()
+        return pag
+
+    # ------------------------------------------------------------ ações
+    def rodar(self, titulo, cmd):
+        if self.ocupado:
+            self.toasts.add_toast(Adw.Toast(title="Espere a tarefa atual terminar"))
+            return
+        self.ocupado = True
+        self._atualizar()
+        self.tarefa.set_label(titulo)
+        self.painel.set_reveal_child(True)
+        self.term.reset(True, True)
+        script = (f"printf '\\033[1;31m⌖ %s\\033[0m\\n\\n' {shlex.quote(titulo)}; {cmd}; s=$?; echo; "
+                  "if [ $s -eq 0 ]; then printf '\\033[1;32m✔ Concluído\\033[0m\\n'; "
+                  "else printf '\\033[1;33m✘ Terminou com erro (código %s)\\033[0m\\n' $s; fi")
+        self.term.spawn_async(Vte.PtyFlags.DEFAULT, str(Path.home()), ["/bin/bash", "-c", script], None,
+                              GLib.SpawnFlags.DEFAULT, None, None, -1, None, None)
+
+    def _fim(self, *_):
+        self.ocupado = False
+        self._atualizar(); self._listar_discos(); self._checar_reinicio()
+
+    def atualizar_sistema(self):
+        cmd = "paru -Syu" if tem("paru") else "sudo pacman -Syu"
+        if tem("flatpak"):
+            cmd += " && flatpak update -y"
+        self.rodar("Atualizando o sistema", cmd)
+
+    def hardware(self):
+        self.rodar("Drivers e hardware",
+                   "startraker-hwdetect; echo; read -rp 'Instalar o que faltar e ligar os serviços? [s/N] ' r; "
+                   "[[ $r == [sS] ]] && sudo startraker-hwdetect --install || true")
+
+    def montar_disco(self, *_):
+        i = self.discos.get_selected()
+        if not getattr(self, "lista_discos", None) or i >= len(self.lista_discos):
+            self.toasts.add_toast(Adw.Toast(title="Nenhum disco disponível para montar"))
+            return
+        d = self.lista_discos[i]
+        mp_cmd = (f"pkexec {DISCO} {d['uuid']} {shlex.quote(os.environ.get('USER', ''))}")
+        steam = ("; flatpak info com.valvesoftware.Steam >/dev/null 2>&1 && "
+                 "flatpak override --user --filesystem=/mnt com.valvesoftware.Steam && "
+                 "echo 'Steam (Flatpak) liberado para ver /mnt.'")
+        self.rodar(f"Disco de jogos: {d['nome']}", mp_cmd + (steam if tem("flatpak") else "") + "; true")
+
+    def trocar_shell(self, row, _):
+        alvo = "/usr/bin/fish" if row.get_active() else "/bin/bash"
+        if self._shell() == alvo:
+            return
+        self.rodar("Trocando o shell", f"chsh -s {alvo} && echo 'Abra um novo terminal para usar.'")
+
+    # ------------------------------------------------------------ apoio
+    def _abrir(self, *opcoes):
+        for cmd in opcoes:
+            if tem(cmd[0]):
+                subprocess.Popen(cmd); return
+        self.toasts.add_toast(Adw.Toast(title="Programa não instalado"))
+
+    def _abrir_ao_entrar(self, row, _):
+        c = conf(); c["abrir_ao_entrar"] = row.get_active(); salvar_conf(c)
+
+    def _shell(self):
+        try:
+            import pwd
+            return pwd.getpwuid(os.getuid()).pw_shell
+        except (KeyError, ImportError):
+            return ""
+
+    def _atualizar(self):
+        for b, instalado in self.botoes:
+            ok = False
+            try:
+                ok = instalado()
+            except Exception:
+                pass
+            b.set_label("Instalado" if ok else "Instalar")
+            b.set_sensitive(not ok and not self.ocupado)
+            (b.remove_css_class if ok else b.add_css_class)("suggested-action")
+
+    def _checar_reinicio(self):
+        self.banner.set_revealed(REINICIO.exists() and REINICIO.stat().st_size > 0)
+        return True
+
+    @staticmethod
+    def _no_fstab(n, fstab):
+        refs = [n["uuid"], n.get("partuuid") or "\0", n["path"]]
+        if n.get("label"):
+            refs.append(f"LABEL={n['label']}")
+        linhas = [l for l in fstab.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+        return any(r in l for l in linhas for r in refs)
+
+    def _listar_discos(self):
+        try:
+            dados = json.loads(subprocess.run(
+                ["lsblk", "-J", "-o", "PATH,UUID,PARTUUID,FSTYPE,LABEL,SIZE,MOUNTPOINTS,TYPE"],
+                capture_output=True, text=True).stdout)
+        except (OSError, ValueError):
+            dados = {"blockdevices": []}
+        fstab = Path("/etc/fstab").read_text(errors="ignore") if Path("/etc/fstab").exists() else ""
+        sistema = ("/", "/boot", "/efi", "/home", "/var", "/usr", "[SWAP]")
+        lst = []
+
+        def andar(n):
+            for f in n.get("children", []) or []:
+                andar(f)
+            mps = [m for m in (n.get("mountpoints") or []) if m]
+            if (n.get("type") in ("part", "disk") and n.get("uuid")
+                    and n.get("fstype") in ("ext4", "btrfs", "xfs", "f2fs", "ntfs", "exfat")
+                    and not any(m == s or m.startswith(s + "/") for m in mps for s in sistema if s != "/")
+                    and "/" not in mps and not self._no_fstab(n, fstab)):
+                nome = f"{n.get('label') or n['path']} — {n['size']} ({n['fstype']})"
+                lst.append({"uuid": n["uuid"], "nome": nome})
+        for n in dados.get("blockdevices", []):
+            andar(n)
+        self.lista_discos = lst
+        self.discos.set_model(Gtk.StringList.new([d["nome"] for d in lst] or ["Nenhum disco livre encontrado"]))
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.startraker.Central", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self):
+        (self.props.active_window or Janela(self)).present()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run([sys.argv[0]]))

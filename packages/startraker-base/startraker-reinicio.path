@@ -1,0 +1,9 @@
+[Unit]
+Description=Startraker: observa o pedido de reinício gravado pelo pacman
+
+[Path]
+PathChanged=/run/startraker/reinicio-necessario
+Unit=startraker-reinicio.service
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,12 @@
+# Startraker: mantém a extensão GL da NVIDIA do Flatpak na mesma versão do driver
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = nvidia-utils
+Target = nvidia-580xx-utils
+
+[Action]
+Description = Startraker: sincronizando o driver NVIDIA dos apps Flatpak...
+When = PostTransaction
+Exec = /usr/lib/startraker/flatpak-nvidia-sync

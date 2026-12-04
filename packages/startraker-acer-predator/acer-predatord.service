@@ -1,0 +1,14 @@
+[Unit]
+Description=Acer Predator: Turbo, perfis, ventoinhas e RGB do teclado (acer-predatord)
+After=systemd-modules-load.service
+# testado só no Predator Triton 300 SE (PT316-51s): os métodos WMI são específicos do firmware
+ConditionFirmware=smbios-field(product_name = "Predator PT316-51s")
+
+[Service]
+ExecStartPre=-/usr/bin/modprobe acpi_call
+ExecStart=/usr/bin/python3 -I /usr/lib/startraker/acer-predatord
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

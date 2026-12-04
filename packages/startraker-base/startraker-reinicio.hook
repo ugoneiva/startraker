@@ -1,0 +1,25 @@
+# Startraker: marca "reinício necessário" quando kernel, driver, microcódigo ou bibliotecas centrais mudam
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = linux
+Target = linux-zen
+Target = linux-lts
+Target = linux-cachyos*
+Target = linux-firmware*
+Target = intel-ucode
+Target = amd-ucode
+Target = nvidia*
+Target = mesa
+Target = glibc
+Target = systemd
+Target = systemd-libs
+Target = dbus*
+
+[Action]
+Description = Startraker: conferindo se é preciso reiniciar...
+When = PostTransaction
+NeedsTargets
+Exec = /usr/lib/startraker/reinicio-marcar

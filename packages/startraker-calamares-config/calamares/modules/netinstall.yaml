@@ -11,6 +11,7 @@
     - startraker-branding
     - startraker-hwdetect
     - startraker-keyring
+    - startraker-escritorio
     - cachyos-rate-mirrors
     - cachyos-v4-mirrorlist
     - chwd
@@ -38,21 +39,11 @@
     - gutenprint
     - foomatic-db-gutenprint-ppds
 
-- name: "Redes e segurança"
-  description: "Ferramentas de análise e VPN: nmap, Wireshark, tcpdump, OpenVPN, OpenConnect, Remmina"
+- name: "Segurança / SOC"
+  description: "VPNs corporativas (OpenVPN, OpenConnect, strongSwan, L2TP, WireGuard, FortiGate), nmap, Wireshark, Remmina, firewall ufw e certificado digital A3"
   selected: false
   packages:
-    - nmap
-    - wireshark-qt
-    - tcpdump
-    - mtr
-    - bind
-    - openvpn
-    - networkmanager-openvpn
-    - openconnect
-    - networkmanager-openconnect
-    - remmina
-    - freerdp
+    - startraker-seguranca
 
 - name: "Desenvolvimento"
   description: "Linguagens e contêineres: Python, Go, Node.js, Podman, Distrobox"

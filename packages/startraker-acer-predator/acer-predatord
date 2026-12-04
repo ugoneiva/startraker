@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""acer-predatord — serviço do Acer Predator PT316-51s (Triton 300 SE): Turbo, perfis, ventoinhas e RGB.
+
+Roda como root (systemd). Junta numa só peça:
+  * botão Turbo: o firmware manda WMI "função 7, tecla 4", que o acer_wmi recebe mas ignora. Um kprobe em
+    acer_wmi_notify (instância própria do tracing) avisa a cada aperto e o serviço alterna performance <-> anterior;
+  * perfis de desempenho: /sys/firmware/acpi/platform_profile (acer_wmi com predator_v4=1);
+  * RGB do teclado (3 zonas): método WMI 6 [zona,R,G,B] via acpi_call; efeitos feitos aqui (o firmware recusa
+    os seus próprios). Cada chamada é uma SMI de ~4 ms, então tudo que fala com o firmware passa por um lock;
+  * sensores: hwmon "acer" (ventoinhas e temperaturas).
+
+O app e o comando acer-rgb conversam por /run/acer-predator.sock (JSON por linha), liberado para o grupo wheel.
+Configuração persistente em /etc/acer-predator.json.
+"""
+import colorsys, grp, json, math, os, re, select, socket, socketserver, threading, time
+
+SOCK = "/run/acer-predator.sock"
+GRUPO = "wheel"
+CONF = "/etc/acer-predator.json"
+CONF_ANTIGA = "/etc/acer-rgb.json"
+PP = "/sys/firmware/acpi/platform_profile"
+PP_OPCOES = "/sys/firmware/acpi/platform_profile_choices"
+T = "/sys/kernel/tracing"
+INST = f"{T}/instances/acer_turbo"
+PROBE = "acer_turbo"
+CALL = "/proc/acpi/call"
+METODO = "\\_SB_.PC00.WMID.WMBH"
+ZONAS = (1, 2, 4)
+EFEITOS = ("arco-iris", "respiracao", "onda")
+PADRAO = {"rgb": {"modo": "cor", "cores": ["ff0000", "00ff00", "0000ff"], "efeito": "arco-iris",
+                  "vel": 4, "fps": 4},
+          "turbo_anterior": "balanced"}
+
+lock_fw = threading.Lock()          # uma chamada ao firmware por vez
+lock_conf = threading.Lock()
+mudou_rgb = threading.Event()
+estado = {"conf": None, "erro_rgb": "", "erro_turbo": "", "turbo_eventos": 0}
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+# ---------------------------------------------------------------- configuração
+def carregar():
+    c = json.loads(json.dumps(PADRAO))
+    for caminho in (CONF, CONF_ANTIGA):
+        try:
+            d = json.load(open(caminho))
+        except (OSError, ValueError):
+            continue
+        if caminho == CONF_ANTIGA:          # formato do acer-rgb de 06/11
+            c["rgb"].update({k: d[k] for k in ("modo", "cores", "efeito", "vel", "fps") if k in d})
+        else:
+            c["rgb"].update(d.get("rgb", {}))
+            c["turbo_anterior"] = d.get("turbo_anterior", c["turbo_anterior"])
+        break
+    return c
+
+
+def salvar():
+    with lock_conf:
+        with open(CONF + ".novo", "w") as f:
+            json.dump(estado["conf"], f, indent=1)
+        os.replace(CONF + ".novo", CONF)
+
+
+# ---------------------------------------------------------------- firmware / RGB
+def wmi(metodo, dados):
+    with lock_fw:
+        with open(CALL, "w") as f:
+            f.write(f"{METODO} 0 {metodo} {{{','.join(f'0x{b:02x}' for b in dados)}}}")
+        with open(CALL) as f:
+            return f.read().strip("\x00\n ")
+
+
+def pinta(zona, rgb):
+    r, g, b = (max(0, min(255, int(v))) for v in rgb)
+    resp = wmi(6, [zona, r, g, b])
+    if not resp.startswith("{0x00"):
+        raise RuntimeError(f"firmware recusou a zona {zona}: {resp}")
+
+
+def garante_brilho():
+    """O firmware às vezes zera o brilho da retroiluminação (método 21 byte 3 = 0) e o teclado apaga mesmo com a
+    cor certa. Método 20 aceita só com o byte 9 = 0x01: [modo 0, vel 0, brilho, 0, dir 0, R, G, B, 0, 0x01, ...]."""
+    resp = wmi(21, [1, 0, 0, 0])
+    b = [int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", resp)]
+    if len(b) >= 4 and b[0] == 0 and b[3] == 0:
+        r = wmi(20, [0, 0, 100, 0, 0, 255, 0, 0, 0, 1] + [0] * 6)
+        log(f"brilho do teclado estava 0; reativado a 100 ({r[:6]})")
+
+
+def hexrgb(s):
+    s = str(s).strip().lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", s):
+        raise ValueError(f"cor inválida: {s}")
+    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def quadro(rgb, t):
+    v = max(1, min(10, int(rgb.get("vel", 4)))) / 10.0
+    base = hexrgb(rgb["cores"][0])
+    if rgb["efeito"] == "respiracao":
+        k = 0.15 + 0.85 * (0.5 + 0.5 * math.sin(2 * math.pi * t * v * 0.5))
+        return [tuple(x * k for x in base)] * 3
+    if rgb["efeito"] == "onda":
+        return [tuple(x * (0.15 + 0.85 * (0.5 + 0.5 * math.sin(2 * math.pi * (t * v * 0.5 - i / 3))))
+                      for x in base) for i in range(3)]
+    return [tuple(255 * x for x in colorsys.hsv_to_rgb((t * v * 0.1 + i / 6) % 1.0, 1, 1)) for i in range(3)]
+
+
+def laco_rgb():
+    ultimo, prox, t0 = [None] * 3, 0.0, time.monotonic()
+    while True:
+        try:
+            if mudou_rgb.is_set():
+                mudou_rgb.clear(); ultimo = [None] * 3; prox = 0.0
+            rgb = estado["conf"]["rgb"]
+            agora = time.monotonic()
+            if rgb["modo"] == "efeito":
+                for i, cor in enumerate(quadro(rgb, agora - t0)):
+                    cor = tuple(int(x) for x in cor)
+                    if cor != ultimo[i]:          # só chama o firmware se a zona mudou
+                        pinta(ZONAS[i], cor); ultimo[i] = cor
+                estado["erro_rgb"] = ""
+                mudou_rgb.wait(1.0 / max(1, min(15, int(rgb.get("fps", 4)))))
+            else:
+                if agora >= prox:                 # reaplica a cada 60 s (cobre a volta da suspensão)
+                    if any(hexrgb(c) != (0, 0, 0) for c in rgb["cores"]):
+                        garante_brilho()
+                    for z, cor in zip(ZONAS, rgb["cores"]):
+                        pinta(z, hexrgb(cor))
+                    prox = agora + 60; estado["erro_rgb"] = ""
+                mudou_rgb.wait(1.0)
+        except (OSError, RuntimeError, ValueError) as e:
+            estado["erro_rgb"] = str(e); log(f"RGB: {e}")
+            if not os.path.exists(CALL):
+                os.system("modprobe acpi_call")
+            time.sleep(5)
+
+
+# ---------------------------------------------------------------- perfis / Turbo
+def ler(p, padrao=""):
+    try:
+        return open(p).read().strip()
+    except OSError:
+        return padrao
+
+
+def set_perfil(nome):
+    if nome not in ler(PP_OPCOES).split():
+        raise ValueError(f"perfil inválido: {nome}")
+    with open(PP, "w") as f:
+        f.write(nome)
+
+
+def turbo(ligar=None):
+    atual = ler(PP)
+    if not atual:
+        raise RuntimeError("platform_profile ausente (acer_wmi sem predator_v4=1?)")
+    if ligar is None:
+        ligar = atual != "performance"
+    if ligar and atual != "performance":
+        estado["conf"]["turbo_anterior"] = atual; salvar()
+        set_perfil("performance")
+    elif not ligar and atual == "performance":
+        set_perfil(estado["conf"].get("turbo_anterior") or "balanced")
+    log(f"turbo {'ligado' if ligar else 'desligado'} -> {ler(PP)}")
+
+
+def escreve(arq, val):
+    fd = os.open(arq, os.O_WRONLY | (os.O_APPEND if arq.endswith("kprobe_events") else 0))  # open(...,"a") dá EINVAL
+    try:
+        os.write(fd, val.encode())
+    finally:
+        os.close(fd)
+
+
+def modulo_id():
+    """Identifica a carga atual do acer_wmi. Muda quando o módulo é recarregado."""
+    try:                    # o endereço do .text vem zerado (kptr_restrict); o inode do sysfs muda a cada carga
+        return f"inode {os.stat('/sys/module/acer_wmi/sections').st_ino}"
+    except OSError:
+        return ""
+
+
+def armar_kprobe():
+    """(Re)cria o kprobe do zero. Um kprobe registrado antes de o acer_wmi ser recarregado continua listado
+    mas fica morto (aponta para o módulo antigo) — por isso nunca reaproveita o que já existe."""
+    if modulo_id() == "":
+        raise OSError("acer_wmi não carregado")
+    ev = f"{INST}/events/kprobes/{PROBE}/enable"
+    if os.path.exists(ev):
+        escreve(ev, "0")
+    if os.path.exists(f"{T}/events/kprobes/{PROBE}/enable"):
+        escreve(f"{T}/events/kprobes/{PROBE}/enable", "0")
+    if f"p:kprobes/{PROBE} " in ler(f"{T}/kprobe_events") + " ":
+        escreve(f"{T}/kprobe_events", f"-:{PROBE}\n")
+    escreve(f"{T}/kprobe_events", f"p:{PROBE} acer_wmi_notify fn=+0(+8(%di)):u8 key=+1(+8(%di)):u8\n")
+    os.makedirs(INST, exist_ok=True)
+    escreve(ev, "1"); escreve(f"{INST}/tracing_on", "1")
+    return modulo_id()
+
+
+def laco_botao():
+    evento, ultimo = re.compile(r"fn=(\d+) key=(\d+)"), 0.0
+    while True:
+        try:
+            carga = armar_kprobe(); estado["erro_turbo"] = ""
+            log(f"botão Turbo armado (acer_wmi {carga})")
+            fd = os.open(f"{INST}/trace_pipe", os.O_RDONLY | os.O_NONBLOCK)
+            resto = b""
+            try:
+                while True:
+                    pronto, _, _ = select.select([fd], [], [], 5.0)
+                    if not pronto:                       # a cada 5 s: o acer_wmi foi recarregado?
+                        if modulo_id() != carga:
+                            log("acer_wmi recarregado: rearmando o botão Turbo")
+                            break
+                        continue
+                    try:
+                        bloco = os.read(fd, 65536)
+                    except BlockingIOError:
+                        continue
+                    *linhas, resto = (resto + bloco).split(b"\n")
+                    for linha in linhas:
+                        m = evento.search(linha.decode(errors="replace"))
+                        if m and m.groups() == ("7", "4"):
+                            agora = time.monotonic()
+                            if agora - ultimo > 0.7:
+                                estado["turbo_eventos"] += 1
+                                try:
+                                    turbo()
+                                except (OSError, RuntimeError, ValueError) as e:
+                                    log(f"turbo: {e}")
+                            ultimo = agora
+            finally:
+                os.close(fd)
+        except OSError as e:
+            estado["erro_turbo"] = f"aguardando o acer_wmi ({e})"; log(f"botão Turbo: {e}"); time.sleep(5)
+
+
+# ---------------------------------------------------------------- sensores
+def sensores():
+    for h in sorted(os.listdir("/sys/class/hwmon")):
+        base = f"/sys/class/hwmon/{h}"
+        if ler(f"{base}/name") == "acer":
+            fans = [int(ler(f"{base}/fan{i}_input", "0") or 0) for i in (1, 2) if os.path.exists(f"{base}/fan{i}_input")]
+            temps = [round(int(ler(f"{base}/temp{i}_input", "0") or 0) / 1000) for i in (1, 2, 3)
+                     if os.path.exists(f"{base}/temp{i}_input")]
+            return {"ventoinhas_rpm": fans, "temperaturas_c": temps}
+    return {"ventoinhas_rpm": [], "temperaturas_c": []}
+
+
+# ---------------------------------------------------------------- protocolo
+def atender(req):
+    cmd = req.get("cmd")
+    if cmd == "estado":
+        s = {"perfil": ler(PP), "perfis": ler(PP_OPCOES).split(), "turbo": ler(PP) == "performance",
+             "rgb": estado["conf"]["rgb"], "erro_rgb": estado["erro_rgb"], "erro_turbo": estado["erro_turbo"],
+             "turbo_eventos": estado["turbo_eventos"]}
+        if req.get("sensores"):
+            s.update(sensores())
+        return s
+    if cmd == "perfil":
+        set_perfil(req["nome"]); return {"ok": True}
+    if cmd == "turbo":
+        turbo(req.get("ligar")); return {"ok": True}
+    if cmd == "rgb":
+        novo = dict(estado["conf"]["rgb"])
+        if "cores" in req:
+            cores = [str(x).lstrip("#").lower() for x in req["cores"]]
+            cores = cores * 3 if len(cores) == 1 else cores
+            if len(cores) != 3:
+                raise ValueError("informe 1 ou 3 cores")
+            for x in cores:
+                hexrgb(x)
+            novo["cores"] = cores
+        if "modo" in req:
+            if req["modo"] not in ("cor", "efeito"):
+                raise ValueError("modo: cor ou efeito")
+            novo["modo"] = req["modo"]
+        if "efeito" in req:
+            if req["efeito"] not in EFEITOS:
+                raise ValueError(f"efeitos: {', '.join(EFEITOS)}")
+            novo["efeito"] = req["efeito"]
+        for k, lo, hi in (("vel", 1, 10), ("fps", 1, 15)):
+            if k in req:
+                novo[k] = max(lo, min(hi, int(req[k])))
+        estado["conf"]["rgb"] = novo; salvar(); mudou_rgb.set()
+        return {"ok": True}
+    if cmd == "ler_firmware":
+        out = []
+        for z in ZONAS:
+            r = wmi(7, [z, 0, 0, 0]).strip("{}").split(", ")
+            out.append(f"{int(r[1], 16):02x}{int(r[2], 16):02x}{int(r[3], 16):02x}")
+        return {"cores_firmware": out}
+    raise ValueError(f"comando desconhecido: {cmd}")
+
+
+class Atende(socketserver.StreamRequestHandler):
+    def handle(self):
+        for linha in self.rfile:
+            try:
+                resp = atender(json.loads(linha))
+            except Exception as e:                # responde o erro e segue atendendo
+                resp = {"erro": str(e)}
+            self.wfile.write((json.dumps(resp) + "\n").encode())
+
+
+class Servidor(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+
+def main():
+    estado["conf"] = carregar(); salvar()
+    os.system("modprobe acpi_call")
+    threading.Thread(target=laco_rgb, daemon=True).start()
+    threading.Thread(target=laco_botao, daemon=True).start()
+    if os.path.exists(SOCK):
+        os.unlink(SOCK)
+    srv = Servidor(SOCK, Atende)
+    os.chown(SOCK, 0, grp.getgrnam(GRUPO).gr_gid); os.chmod(SOCK, 0o660)
+    log(f"pronto em {SOCK} (grupo {GRUPO})")
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

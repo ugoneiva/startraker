@@ -30,7 +30,7 @@ center-new-windows=true
 
 [org/gnome/shell]
 enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com','dash-to-dock@micxgx.gmail.com']
-favorite-apps=['org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Ptyxis.desktop','org.gnome.TextEditor.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop']
+favorite-apps=['org.gnome.Nautilus.desktop','firefox.desktop','org.gnome.Ptyxis.desktop','org.gnome.TextEditor.desktop','org.gnome.Software.desktop','org.gnome.Settings.desktop','org.startraker.Central.desktop']
 
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
@@ -41,3 +41,13 @@ dash-max-icon-size=44
 transparency-mode='DYNAMIC'
 running-indicator-style='DOTS'
 show-trash=false
+
+# terminal (Ptyxis): perfil padrão com a paleta Startraker (arquivo em ~/.local/share/org.gnome.Ptyxis/palettes,
+# copiado do /etc/skel para cada usuário novo)
+[org/gnome/Ptyxis]
+profile-uuids=['9ae41851-29b8-4802-8d03-88b1c75efe99']
+default-profile-uuid='9ae41851-29b8-4802-8d03-88b1c75efe99'
+
+[org/gnome/Ptyxis/Profiles/9ae41851-29b8-4802-8d03-88b1c75efe99]
+label='Startraker'
+palette='startraker'

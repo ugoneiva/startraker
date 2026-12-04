@@ -1,0 +1,17 @@
+#!/bin/bash
+# Aviso de "reinício necessário" na sessão do usuário (serviço de usuário startraker-reinicio).
+# Avisa uma vez por mudança; ao entrar na sessão, avisa de novo se ainda faltar reiniciar.
+f=/run/startraker/reinicio-necessario
+kernel_sumiu=0; [[ -d /usr/lib/modules/$(uname -r) ]] || kernel_sumiu=1
+[[ -s $f || $kernel_sumiu == 1 ]] || exit 0
+marca="${XDG_RUNTIME_DIR:-/tmp}/startraker-reinicio.avisado"
+estado="$(cat "$f" 2>/dev/null)$kernel_sumiu"
+[[ -f $marca && "$(cat "$marca")" == "$estado" ]] && exit 0
+printf '%s' "$estado" > "$marca"
+lista=$(paste -sd, "$f" 2>/dev/null | sed 's/,/, /g')
+(( kernel_sumiu )) && lista="kernel em uso ($(uname -r)) foi substituído${lista:+, $lista}"
+r=$(notify-send -a "Startraker" -i system-reboot-symbolic -u critical \
+      --action=reiniciar="Reiniciar agora" --action=depois="Depois" \
+      "Reinício necessário" "Atualizado: ${lista}. Reinicie quando puder para usar as versões novas.")
+[[ $r == reiniciar ]] && exec gnome-session-quit --reboot
+exit 0

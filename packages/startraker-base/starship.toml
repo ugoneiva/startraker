@@ -1,0 +1,33 @@
+# Startraker: prompt do starship (cores da marca: retícula #ff3b4f, gelo #9fe3ff)
+format = "$username$hostname$directory$git_branch$git_status$python$golang$nodejs$cmd_duration$line_break$character"
+add_newline = true
+
+[character]
+success_symbol = "[⌖](bold #ff3b4f)"
+error_symbol = "[⌖](bold #ffd479)"
+
+[directory]
+style = "bold #9fe3ff"
+truncation_length = 3
+truncate_to_repo = true
+
+[username]
+style_user = "#7ee0a1"
+format = "[$user]($style) "
+
+[hostname]
+ssh_only = true
+style = "#ff7ab8"
+format = "em [$hostname]($style) "
+
+[git_branch]
+style = "#ff3b4f"
+format = "[ $branch]($style) "
+
+[git_status]
+style = "#ffd479"
+
+[cmd_duration]
+min_time = 3000
+style = "#7f9aa8"
+format = "[$duration]($style) "

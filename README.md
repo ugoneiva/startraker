@@ -25,12 +25,18 @@ Toda a personalização vive em pacotes, então uma máquina instalada recebe as
 
 | Pacote | Função |
 |---|---|
-| `startraker-base` | Kernel, firmware, btrfs/snapper, áudio, rede, repositórios CachyOS |
-| `startraker-gnome` | GNOME enxuto + aplicativos + extensões |
+| `startraker-base` | Kernel, firmware, btrfs/snapper + Btrfs Assistant, áudio, rede, fish/starship/btop/eza/bat/zoxide, aviso de reinício necessário |
+| `startraker-gnome` | GNOME enxuto + aplicativos + extensões + VLC |
+| `startraker-central` | **Startraker Central**: boas-vindas, aplicativos opcionais (pacman, AUR, Flatpak), disco de jogos, ajustes; sincroniza o driver NVIDIA dos apps Flatpak |
+| `startraker-escritorio` | LibreOffice em português, dicionário pt-BR e fontes compatíveis com o Office |
+| `startraker-dicionario-pt-br` | Dicionário VERO e hifenização pt-BR (LibreOffice, Firefox, hunspell) |
+| `startraker-seguranca` | Perfil Segurança/SOC: VPNs corporativas, nmap, Wireshark, Remmina, ufw, token A3 |
+| `fortivpn-client` / `strongswan-ikev1` | Cliente VPN IPsec para FortiGate e strongSwan com IKEv1 (opcional) |
+| `startraker-acer-predator` | Turbo, perfis, ventoinhas e RGB do Acer Predator PT316-51s (instalado só nesse modelo) |
 | `startraker-settings` | Padrões do GNOME via dconf de sistema |
 | `startraker-temas` | 8 temas astronômicos (fundo claro/escuro + cor de destaque) e o app **Temas Startraker** |
 | `startraker-branding` | Logo, wallpaper, identidade (`os-release`) |
-| `startraker-hwdetect` | Detecção de CPU/GPU e escolha de drivers |
+| `startraker-hwdetect` | Detecção de CPU/GPU/modelo: drivers, PRIME/switcheroo, nvidia-powerd e extras de hardware |
 | `startraker-gaming` | Perfil gamer completo |
 | `startraker-calamares-config` | Instalador: perfis, Limine, marca e apresentação |
 | `startraker-keyring` | Chave GPG que assina os pacotes (o `pacman` exige assinatura) |
