@@ -6,6 +6,7 @@ pkgver=0.4.2
 pkgrel=1
 _commit=6e885f02586d13ad88ebfa59227268fceaef513b
 pkgdesc="Cliente gráfico de VPN IPsec para FortiGate (strongSwan + D-Bus/polkit, sem pkexec)"
+options=('!debug')
 arch=('x86_64')
 url="https://github.com/ugoneiva/fortigate_vpn_ipsec"
 license=('GPL-3.0-only')

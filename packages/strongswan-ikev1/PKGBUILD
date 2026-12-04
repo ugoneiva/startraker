@@ -19,6 +19,7 @@ pkgrel=1
 pkgdesc='strongSwan IPsec with IKEv1 enabled (needed for FortiGate IKEv1 dialup / XAuth)'
 url='https://www.strongswan.org'
 license=('GPL-2.0-only')
+options=('!debug')
 arch=('x86_64')
 depends=('curl' 'gmp' 'iproute2' 'openssl' 'sqlite' 'libcap' 'systemd-libs' 'pam')
 makedepends=('systemd')

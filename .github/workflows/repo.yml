@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# um build por vez: dois ao mesmo tempo disputariam os arquivos da release
+concurrency:
+  group: repo-pacman
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
