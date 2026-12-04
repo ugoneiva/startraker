@@ -12,6 +12,11 @@ REPO=$ROOT/repo/x86_64
 [[ -f $REPO/startraker.db ]] || { echo "Repositório local ausente. Rode antes (sem sudo): scripts/build-repo.sh" >&2; exit 1; }
 command -v mkarchiso >/dev/null || { echo "Instale o archiso: pacman -S archiso" >&2; exit 1; }
 
+mkdir -p "$OUTDIR"
+LOG="$OUTDIR/build-$(date +%Y%m%d-%H%M).log"
+exec > >(tee -a "$LOG") 2>&1
+[[ -n ${SUDO_USER:-} ]] && chown "$SUDO_USER": "$OUTDIR" "$LOG"
+echo "==> Log em $LOG"
 echo "==> Limpando $WORKDIR"
 rm -rf "$WORKDIR"
 mkdir -p "$WORKDIR" "$OUTDIR"
