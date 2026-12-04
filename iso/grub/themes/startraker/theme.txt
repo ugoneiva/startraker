@@ -3,7 +3,6 @@ title-text: ""
 desktop-image: "fundo.png"
 desktop-color: "#04121a"
 terminal-font: "Unifont Regular 16"
-terminal-box: ""
 
 + boot_menu {
     left = 50%-360
