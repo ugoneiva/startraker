@@ -1,0 +1,41 @@
+name: Repositório pacman
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/**", "scripts/build-repo.sh", ".github/workflows/repo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Preparar contêiner
+        run: |
+          pacman -Syu --noconfirm --needed git github-cli
+          useradd -m builder
+      - uses: actions/checkout@v4
+      - name: Compilar pacotes
+        run: |
+          chown -R builder: "$GITHUB_WORKSPACE"
+          sudo -u builder env PACKAGER="Startraker Project <https://github.com/ugoneiva/startraker>" \
+            bash scripts/build-repo.sh
+      - name: Publicar na release "repo"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd repo/x86_64
+          # o GitHub não guarda symlinks: envia os bancos como arquivos reais
+          for f in startraker.db startraker.files; do cp --remove-destination "$(readlink -f $f)" $f; done
+          gh release view repo >/dev/null 2>&1 || gh release create repo \
+            --title "Repositório pacman (x86_64)" \
+            --notes "Os arquivos desta release são o repositório pacman do Startraker. Server = https://github.com/ugoneiva/startraker/releases/download/repo"
+          # remove pacotes antigos e envia os atuais
+          gh release view repo --json assets -q '.assets[].name' | while read -r a; do
+            [ -e "$a" ] || gh release delete-asset repo "$a" -y; done
+          gh release upload repo --clobber ./*

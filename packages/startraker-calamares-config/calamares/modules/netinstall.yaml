@@ -1,0 +1,77 @@
+# Startraker: perfis oferecidos no instalador
+- name: "Startraker (essencial)"
+  description: "Sistema base, GNOME e identidade Startraker"
+  hidden: true
+  selected: true
+  critical: true
+  packages:
+    - startraker-base
+    - startraker-gnome
+    - startraker-settings
+    - startraker-branding
+    - startraker-hwdetect
+    - cachyos-hooks
+    - cachyos-rate-mirrors
+    - cachyos-v4-mirrorlist
+    - chwd
+
+- name: "Perfil Gamer"
+  description: "Steam, Lutris, Heroic, Wine/Proton CachyOS, MangoHud, GameMode, gamescope"
+  selected: true
+  packages:
+    - startraker-gaming
+
+- name: "Loja de aplicativos"
+  description: "Pamac (repositórios, AUR e Flatpak), paru no terminal e Gear Lever para AppImage"
+  selected: true
+  packages:
+    - pamac-aur
+    - paru
+
+- name: "Impressão"
+  description: "CUPS, drivers e configuração de impressoras"
+  selected: true
+  packages:
+    - cups
+    - cups-pdf
+    - system-config-printer
+    - gutenprint
+    - foomatic-db-gutenprint-ppds
+
+- name: "Redes e segurança"
+  description: "Ferramentas de análise e VPN: nmap, Wireshark, tcpdump, OpenVPN, OpenConnect, Remmina"
+  selected: false
+  packages:
+    - nmap
+    - wireshark-qt
+    - tcpdump
+    - mtr
+    - bind
+    - openvpn
+    - networkmanager-openvpn
+    - openconnect
+    - networkmanager-openconnect
+    - remmina
+    - freerdp
+
+- name: "Desenvolvimento"
+  description: "Linguagens e contêineres: Python, Go, Node.js, Podman, Distrobox"
+  selected: false
+  packages:
+    - python
+    - python-pip
+    - go
+    - nodejs
+    - npm
+    - podman
+    - distrobox
+
+- name: "Virtualização"
+  description: "Máquinas virtuais com virt-manager e QEMU/KVM"
+  selected: false
+  packages:
+    - virt-manager
+    - qemu-desktop
+    - libvirt
+    - dnsmasq
+    - edk2-ovmf

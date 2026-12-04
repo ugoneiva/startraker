@@ -1,0 +1,12 @@
+[Unit]
+Description=Startraker: prepara a sessão live (usuário, login automático)
+Before=display-manager.service
+ConditionPathExists=/run/archiso
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/startraker-live-setup
+
+[Install]
+WantedBy=multi-user.target

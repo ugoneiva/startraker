@@ -6,13 +6,14 @@ pkgdesc="Startraker: logo, wallpapers e identidade do sistema"
 arch=('any')
 url="https://github.com/ugoneiva/startraker"
 license=('GPL-3.0-or-later' 'CC-BY-SA-4.0')
-source=(startraker-logo.svg startraker-reticula.svg startraker-backgrounds.xml
+source=(limine-splash.png startraker-logo.svg startraker-reticula.svg startraker-backgrounds.xml
         startraker-os-release.sh startraker-os-release.hook)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm644 startraker-logo.svg      "$pkgdir/usr/share/pixmaps/startraker.svg"
   install -Dm644 startraker-logo.svg      "$pkgdir/usr/share/icons/hicolor/scalable/apps/startraker.svg"
+  install -Dm644 limine-splash.png        "$pkgdir/usr/share/backgrounds/startraker/limine-splash.png"
   install -Dm644 startraker-reticula.svg  "$pkgdir/usr/share/backgrounds/startraker/startraker-reticula.svg"
   install -Dm644 startraker-backgrounds.xml "$pkgdir/usr/share/gnome-background-properties/startraker.xml"
   install -Dm755 startraker-os-release.sh "$pkgdir/usr/lib/startraker/os-release.sh"

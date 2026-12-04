@@ -1,0 +1,17 @@
+# Maintainer: Startraker Project
+pkgname=startraker-calamares-config
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: configuração e marca do instalador Calamares"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(cachyos-calamares cachyos-installer-libs)
+source=(startraker-installer)
+sha256sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/usr/share/startraker/calamares"
+  cp -r "$startdir/calamares/." "$pkgdir/usr/share/startraker/calamares/"
+  install -Dm755 startraker-installer "$pkgdir/usr/bin/startraker-installer"
+}

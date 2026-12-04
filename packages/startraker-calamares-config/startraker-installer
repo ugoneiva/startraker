@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Abre o instalador Calamares com a configuração do Startraker (usado na ISO live).
+set -u
+CFG=/usr/share/startraker/calamares
+LOG="$HOME/startraker-install.log"
+
+sudo timedatectl set-ntp true
+# chaveiro novo: evita falha de assinatura quando o archlinux-keyring da ISO está velho
+sudo rm -rf /etc/pacman.d/gnupg
+sudo pacman-key --init
+sudo pacman-key --populate archlinux cachyos
+sudo pacman -Sy --noconfirm archlinux-keyring cachyos-keyring || true
+
+# aplica a configuração Startraker por cima da do CachyOS
+sudo cp "$CFG/settings.conf" /etc/calamares/settings.conf
+sudo cp "$CFG"/modules/* /etc/calamares/modules/
+sudo mkdir -p /usr/share/calamares/branding
+sudo rm -rf /usr/share/calamares/branding/startraker
+sudo cp -r "$CFG/branding/startraker" /usr/share/calamares/branding/
+
+{ inxi -F 2>/dev/null; echo "== início: $(date -u)"; } > "$LOG"
+
+# GNOME é Wayland: libera o Xwayland para o root e roda o Calamares (Qt) via xcb
+xhost +si:localuser:root >/dev/null 2>&1 || true
+exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" HOME=/root \
+     QT_QPA_PLATFORM=xcb XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-GNOME}" \
+     dbus-launch calamares -D6 >> "$LOG" 2>&1

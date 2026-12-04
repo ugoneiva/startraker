@@ -1,0 +1,10 @@
+# Só na ISO live: instalador no dock, sem bloqueio de tela
+[org/gnome/shell]
+favorite-apps=['startraker-installer.desktop','firefox.desktop','org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','gparted.desktop']
+welcome-dialog-last-shown-version='9999'
+
+[org/gnome/desktop/screensaver]
+lock-enabled=false
+
+[org/gnome/desktop/session]
+idle-delay=uint32 0

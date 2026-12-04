@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Gera a ISO do Startraker. Rode como root:  sudo scripts/build-iso.sh
+# Antes, como usuário normal:                scripts/build-repo.sh
+# Variáveis: WORKDIR (padrão /var/tmp/startraker-iso), OUTDIR (padrão <projeto>/out)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORKDIR=${WORKDIR:-/var/tmp/startraker-iso}
+OUTDIR=${OUTDIR:-$ROOT/out}
+REPO=$ROOT/repo/x86_64
+
+[[ $EUID -eq 0 ]] || { echo "Rode com sudo: sudo $0" >&2; exit 1; }
+[[ -f $REPO/startraker.db ]] || { echo "Repositório local ausente. Rode antes (sem sudo): scripts/build-repo.sh" >&2; exit 1; }
+command -v mkarchiso >/dev/null || { echo "Instale o archiso: pacman -S archiso" >&2; exit 1; }
+
+echo "==> Limpando $WORKDIR"
+rm -rf "$WORKDIR"
+mkdir -p "$WORKDIR" "$OUTDIR"
+cp -a "$ROOT/iso" "$WORKDIR/profile"
+sed -i "s|@STARTRAKER_REPO@|file://$REPO|" "$WORKDIR/profile/pacman.conf"
+
+echo "==> Gerando a ISO (isso leva de 10 a 30 minutos)"
+mkarchiso -v -r -w "$WORKDIR/work" -o "$OUTDIR" "$WORKDIR/profile"
+
+if [[ -n ${SUDO_USER:-} ]]; then chown -R "$SUDO_USER": "$OUTDIR"; fi
+rm -rf "$WORKDIR"
+ls -lh "$OUTDIR"/*.iso

@@ -1,0 +1,4 @@
+// Sessão live: o liveuser faz tudo sem senha (instalador, discos, rede)
+polkit.addRule(function (action, subject) {
+    if (subject.user == "liveuser") { return polkit.Result.YES; }
+});

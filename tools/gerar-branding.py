@@ -44,3 +44,16 @@ def wallpaper(W=3840, H=2160):
 (OUT / "startraker-logo.svg").write_text(LOGO)
 (OUT / "startraker-reticula.svg").write_text(wallpaper())
 print("ok:", *sorted(p.name for p in OUT.iterdir()))
+
+# PNGs derivados (splash do Limine e imagens do instalador) — precisa do rsvg-convert (librsvg)
+import shutil, subprocess
+if shutil.which("rsvg-convert"):
+    B = OUT.parent / "startraker-calamares-config/calamares/branding/startraker"
+    for svg, args, png in [
+        ("startraker-reticula.svg", ["-w", "1920", "-h", "1080"], OUT / "limine-splash.png"),
+        ("startraker-logo.svg", ["-w", "256"], B / "logo.png"),
+        ("startraker-logo.svg", ["-w", "128"], B / "icon.png"),
+        ("startraker-logo.svg", ["-w", "320"], B / "welcome.png"),
+    ]:
+        subprocess.run(["rsvg-convert", *args, str(OUT / svg), "-o", str(png)], check=True)
+    print("PNGs regenerados")

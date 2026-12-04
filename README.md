@@ -31,13 +31,24 @@ Toda a personalização vive em pacotes, então uma máquina instalada recebe as
 | `startraker-branding` | Logo, wallpaper, identidade (`os-release`) |
 | `startraker-hwdetect` | Detecção de CPU/GPU e escolha de drivers |
 | `startraker-gaming` | Perfil gamer completo |
+| `startraker-calamares-config` | Instalador: perfis, Limine, marca e apresentação |
 
 ## Compilar
 
 ```sh
-scripts/build-repo.sh          # compila os pacotes e monta repo/x86_64
-python3 tools/gerar-branding.py  # regenera logo e wallpaper
+scripts/build-repo.sh             # compila os pacotes e monta repo/x86_64 (usuário normal)
+sudo scripts/build-iso.sh         # gera out/startraker-achernar-AAAA.MM-x86_64.iso
+python3 tools/gerar-branding.py   # regenera logo, wallpaper e imagens do instalador
 ```
+
+O repositório pacman público é publicado pelo GitHub Actions (contêiner Arch limpo) na
+release [`repo`](https://github.com/ugoneiva/startraker/releases/tag/repo).
+
+## Instalador
+
+Calamares do CachyOS com configuração própria (`startraker-calamares-config`): instalação online,
+btrfs + Limine, drivers pelo `chwd` e perfis opcionais (Gamer, Loja, Impressão, Redes e segurança,
+Desenvolvimento, Virtualização). A loja é o Pamac (repositórios, AUR e Flatpak) + Gear Lever para AppImage.
 
 ## Licença
 

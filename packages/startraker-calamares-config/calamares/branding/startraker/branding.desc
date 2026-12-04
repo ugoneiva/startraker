@@ -1,0 +1,37 @@
+# Startraker: marca do instalador Calamares
+---
+componentName:  startraker
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:   true
+windowExpanding:    normal
+windowSize: 1100px,560px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         Startraker Linux
+    shortProductName:    Startraker
+    version:             Achernar
+    shortVersion:        Achernar
+    versionedName:       Startraker Linux Achernar
+    shortVersionedName:  Startraker Achernar
+    bootloaderEntryName: Startraker
+    productUrl:          https://github.com/ugoneiva/startraker
+    supportUrl:          https://github.com/ugoneiva/startraker/issues
+    knownIssuesUrl:      https://github.com/ugoneiva/startraker/issues
+    releaseNotesUrl:     https://github.com/ugoneiva/startraker/releases
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+
+style:
+   SidebarBackground:        "#04121a"
+   SidebarText:              "#9fe3ff"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#ff3b4f"
+
+slideshow:               "show.qml"
+slideshowAPI: 2

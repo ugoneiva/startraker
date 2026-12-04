@@ -20,3 +20,10 @@ depends=(
   startraker-settings startraker-branding
 )
 install=startraker-gnome.install
+source=(startraker-firstboot.sh startraker-firstboot.service)
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  install -Dm755 startraker-firstboot.sh "$pkgdir/usr/lib/startraker/firstboot.sh"
+  install -Dm644 startraker-firstboot.service "$pkgdir/usr/lib/systemd/system/startraker-firstboot.service"
+}
