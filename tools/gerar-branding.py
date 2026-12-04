@@ -45,15 +45,73 @@ def wallpaper(W=3840, H=2160):
 (OUT / "startraker-reticula.svg").write_text(wallpaper())
 print("ok:", *sorted(p.name for p in OUT.iterdir()))
 
-# PNGs derivados (splash do Limine e imagens do instalador) — precisa do rsvg-convert (librsvg)
-import shutil, subprocess
+# ---------------------------------------------------------------------------
+# PNGs derivados — precisa do rsvg-convert (librsvg) e da fonte Orbitron
+# (tools/fonts/Orbitron.ttf, OFL; instale em ~/.local/share/fonts antes de rodar)
+import shutil, subprocess, tempfile
+ROOT = OUT.parent.parent
+CODENAME = (ROOT / "CODINOME").read_text().strip()
+B = OUT.parent / "startraker-calamares-config/calamares/branding/startraker"
+PLY = OUT
+LOGO_INNER = LOGO.split("\n", 1)[1].rsplit("</svg>", 1)[0]
+
+def wordmark(w, h, vertical, bg=None, sub=True):
+    bgr = f'<rect width="{w}" height="{h}" fill="{bg}"/>' if bg else ""
+    if vertical:
+        L = h * .5; x = (w - L) / 2
+        txt = (f'<text x="{w/2}" y="{L + h*.2}" text-anchor="middle" font-family="Orbitron" font-weight="800" '
+               f'font-size="{h*.13:.0f}" letter-spacing="{h*.012:.1f}" fill="#ffffff">STARTRAKER</text>')
+        if sub:
+            txt += (f'<text x="{w/2}" y="{L + h*.33}" text-anchor="middle" font-family="Orbitron" font-weight="500" '
+                    f'font-size="{h*.075:.0f}" letter-spacing="{h*.02:.1f}" fill="{RET}">{CODENAME.upper()}</text>')
+        g = f'<g transform="translate({x} 0) scale({L/100})">{LOGO_INNER}</g>'
+    else:
+        L = h; tx = L + h * .25
+        txt = (f'<text x="{tx}" y="{h*.58}" font-family="Orbitron" font-weight="800" font-size="{h*.42:.0f}" '
+               f'letter-spacing="{h*.03:.1f}" fill="#ffffff">STARTRAKER</text>')
+        if sub:
+            txt += (f'<text x="{tx+2}" y="{h*.9}" font-family="Orbitron" font-weight="500" font-size="{h*.2:.0f}" '
+                    f'letter-spacing="{h*.06:.1f}" fill="{RET}">{CODENAME.upper()}</text>')
+        g = f'<g transform="scale({L/100})">{LOGO_INNER}</g>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{bgr}{g}{txt}</svg>'
+
+def png(svg_text, out, *args):
+    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as t:
+        t.write(svg_text)
+    subprocess.run(["rsvg-convert", *args, t.name, "-o", str(out)], check=True)
+
 if shutil.which("rsvg-convert"):
-    B = OUT.parent / "startraker-calamares-config/calamares/branding/startraker"
-    for svg, args, png in [
-        ("startraker-reticula.svg", ["-w", "1920", "-h", "1080"], OUT / "limine-splash.png"),
-        ("startraker-logo.svg", ["-w", "256"], B / "logo.png"),
-        ("startraker-logo.svg", ["-w", "128"], B / "icon.png"),
-        ("startraker-logo.svg", ["-w", "320"], B / "welcome.png"),
-    ]:
-        subprocess.run(["rsvg-convert", *args, str(OUT / svg), "-o", str(png)], check=True)
-    print("PNGs regenerados")
+    wall = (OUT / "startraker-reticula.svg").read_text()
+    logo = (OUT / "startraker-logo.svg").read_text()
+    png(wall, OUT / "limine-splash.png", "-w", "1920", "-h", "1080")
+    png(logo, B / "logo.png", "-w", "256")
+    png(logo, B / "icon.png", "-w", "128")
+    png(wordmark(560, 360, True), B / "welcome.png")
+    png(wordmark(520, 96, False), OUT / "gdm-logo.png")              # tela de login (GDM)
+    png(wordmark(420, 300, True), PLY / "plymouth-watermark.png")              # boot (Plymouth)
+    # splash do menu BIOS da ISO (syslinux, 640x480): céu + marca no topo, menu abaixo
+    import random
+    rnd = random.Random(7)
+    st = "".join(f'<circle cx="{rnd.random()*640:.0f}" cy="{rnd.random()*480:.0f}" r="{rnd.random()*.9+.3:.1f}" '
+                 f'fill="{GELO}" opacity="{.25+rnd.random()*.6:.2f}"/>' for _ in range(160))
+    wm = wordmark(240, 150, True).split(">", 1)[1].rsplit("</svg>", 1)[0]
+    splash = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">'
+              f'<defs><radialGradient id="g" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#0a2633"/>'
+              f'<stop offset="1" stop-color="{VACUO}"/></radialGradient></defs>'
+              f'<rect width="640" height="480" fill="url(#g)"/>{st}<g transform="translate(200 18)">{wm}</g></svg>')
+    png(splash, ROOT / "iso/syslinux/splash.png", "-w", "640", "-h", "480")
+    print("PNGs regenerados para o codinome", CODENAME)
+
+# logo em texto para o fastfetch ($1 = vermelho da retícula, $2 = gelo)
+(OUT / "fastfetch-logo.txt").write_text(r"""$1           |
+$1      .----+----.
+$1    .'     |     '.
+$1   /   $2*$1   |       \
+$1  |     $2\$1  |   $2*$1    |
+$1--+------$2\$1-+--$2/$1-----+--
+$1  |       $2*$1+$2-'$1      |
+$1   \       |       /
+$1    '.     |     .'
+$1      '----+----'
+$1           |
+""")

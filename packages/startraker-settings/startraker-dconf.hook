@@ -4,6 +4,7 @@ Operation = Install
 Operation = Upgrade
 Operation = Remove
 Target = etc/dconf/db/startraker.d/*
+Target = etc/dconf/db/gdm.d/*
 
 [Action]
 Description = Startraker: atualizando padrões do GNOME (dconf)...

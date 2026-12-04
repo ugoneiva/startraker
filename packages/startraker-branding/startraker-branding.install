@@ -1,0 +1,11 @@
+# O tema do Plymouth usa as animações do tema "spinner" (links) e a nossa marca-d'água.
+_link_spinner() {
+  local d=/usr/share/plymouth/themes/startraker
+  for f in /usr/share/plymouth/themes/spinner/*.png; do
+    b=${f##*/}; [ "$b" = watermark.png ] && continue
+    ln -sf "$f" "$d/$b"
+  done
+}
+post_install() { _link_spinner; }
+post_upgrade() { _link_spinner; }
+pre_remove() { find /usr/share/plymouth/themes/startraker -type l -delete 2>/dev/null || true; }

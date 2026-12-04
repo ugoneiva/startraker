@@ -1,14 +1,27 @@
 #!/bin/sh
-# Reescreve /usr/lib/os-release com a identidade Startraker (o pacote filesystem o restaura a cada atualização).
+# Identidade Startraker: os-release e lsb-release (os pacotes filesystem/lsb-release
+# restauram os originais a cada atualização; este script roda logo depois pelo hook).
 cat > /usr/lib/os-release <<'OS'
-NAME="Startraker"
-PRETTY_NAME="Startraker Linux"
+NAME="Startraker Linux"
+PRETTY_NAME="Startraker Linux @CODENAME@"
 ID=startraker
 ID_LIKE=arch
 BUILD_ID=rolling
-ANSI_COLOR="38;2;159;227;255"
+VERSION="@CODENAME@"
+VERSION_ID=rolling
+VERSION_CODENAME=@CODENAME_LC@
+ANSI_COLOR="38;2;255;59;79"
 HOME_URL="https://github.com/ugoneiva/startraker"
 DOCUMENTATION_URL="https://github.com/ugoneiva/startraker/tree/main/docs"
+SUPPORT_URL="https://github.com/ugoneiva/startraker/issues"
 BUG_REPORT_URL="https://github.com/ugoneiva/startraker/issues"
 LOGO=startraker
 OS
+if [ -f /etc/lsb-release ]; then
+  cat > /etc/lsb-release <<'LSB'
+DISTRIB_ID="Startraker"
+DISTRIB_RELEASE="rolling"
+DISTRIB_CODENAME=@CODENAME_LC@
+DISTRIB_DESCRIPTION="Startraker Linux @CODENAME@"
+LSB
+fi

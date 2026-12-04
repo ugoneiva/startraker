@@ -26,3 +26,13 @@ Os nomes são estrelas brilhantes, em ordem alfabética, para saber de cara qual
 | 16 | Vega | α Lyrae | 66 |
 
 Nome da ISO: `startraker-<codinome>-AAAA.MM-x86_64.iso`, ex.: `startraker-achernar-2026.12-x86_64.iso`.
+
+## Trocar de geração (checklist)
+
+1. `CODINOME` na raiz do projeto → novo nome; rode `python3 tools/gerar-branding.py`
+   (regenera Plymouth, GDM, splash da ISO e telas do instalador).
+2. `packages/startraker-branding/PKGBUILD` → `_codename=` e suba o `pkgver`
+   (gera `os-release` e `lsb-release`; o menu do Limine e os snapshots herdam daqui).
+3. `packages/startraker-calamares-config/calamares/branding/startraker/branding.desc` → `version`.
+4. `iso/profiledef.sh` (`iso_version`) e títulos em `iso/syslinux`, `iso/efiboot`, `iso/grub`.
+5. Esta tabela: a nova geração passa a ser a atual.

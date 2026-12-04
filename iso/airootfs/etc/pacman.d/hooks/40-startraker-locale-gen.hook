@@ -1,0 +1,13 @@
+# remove from airootfs!
+# Gera os idiomas pt_BR e en_US dentro da ISO (só durante a compilação).
+[Trigger]
+Operation = Install
+Type = Package
+Target = glibc
+
+[Action]
+Description = Startraker: gerando idiomas pt_BR e en_US...
+When = PostTransaction
+Depends = glibc
+Depends = sed
+Exec = /bin/sh -c "sed -i -E 's/^#(pt_BR\\.UTF-8 UTF-8|en_US\\.UTF-8 UTF-8)/\\1/' /etc/locale.gen && locale-gen"

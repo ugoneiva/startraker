@@ -1,0 +1,3 @@
+# Startraker: logo na tela de login
+[org/gnome/login-screen]
+logo='/usr/share/pixmaps/startraker-gdm.png'

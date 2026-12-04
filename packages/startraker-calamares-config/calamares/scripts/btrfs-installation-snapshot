@@ -1,0 +1,11 @@
+#!/bin/bash
+# Startraker: snapshot da instalação original (adaptado de cachyos-calamares, GPL-3.0)
+if ! pacman -Qs cachyos-snapper-support > /dev/null 2>&1; then
+    exit 0
+fi
+. /usr/lib/os-release
+SNAP_ID=$(snapper --no-dbus -c root create --print-number \
+    --description "Instalação original — ${PRETTY_NAME}" \
+    --userdata "important=yes")
+mkdir -p /etc/startraker
+echo "$SNAP_ID" > /etc/startraker/installation-snapshot

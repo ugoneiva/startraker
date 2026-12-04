@@ -3,9 +3,10 @@ Type = Package
 Operation = Install
 Operation = Upgrade
 Target = filesystem
+Target = lsb-release
 Target = startraker-branding
 
 [Action]
-Description = Startraker: aplicando identidade do sistema (os-release)...
+Description = Startraker: aplicando identidade do sistema (os-release, lsb-release)...
 When = PostTransaction
 Exec = /usr/lib/startraker/os-release.sh

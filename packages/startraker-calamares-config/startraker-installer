@@ -11,14 +11,16 @@ sudo pacman-key --init
 sudo pacman-key --populate archlinux cachyos
 sudo pacman -Sy --noconfirm archlinux-keyring cachyos-keyring || true
 
+{ inxi -F 2>/dev/null; echo "== início: $(date -u)"; } > "$LOG"
+
 # aplica a configuração Startraker por cima da do CachyOS
 sudo cp "$CFG/settings.conf" /etc/calamares/settings.conf
 sudo cp "$CFG"/modules/* /etc/calamares/modules/
+sudo cp "$CFG"/scripts/* /etc/calamares/scripts/
+sudo python3 "$CFG/patch-modules.py" >> "$LOG" 2>&1 || true
 sudo mkdir -p /usr/share/calamares/branding
 sudo rm -rf /usr/share/calamares/branding/startraker
 sudo cp -r "$CFG/branding/startraker" /usr/share/calamares/branding/
-
-{ inxi -F 2>/dev/null; echo "== início: $(date -u)"; } > "$LOG"
 
 # GNOME é Wayland: libera o Xwayland para o root e roda o Calamares (Qt) via xcb
 xhost +si:localuser:root >/dev/null 2>&1 || true
