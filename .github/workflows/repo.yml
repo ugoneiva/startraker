@@ -30,7 +30,7 @@ jobs:
             json-glib libsoup3 dbus-glib polkit vte3 libnotify appstream appstream-glib archlinux-appstream-data \
             gnutls flatpak libhandy libadwaita gtk4 desktop-file-utils
           useradd -m builder
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Importar a subchave de assinatura
         env:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
