@@ -13,6 +13,9 @@ SIGN=(); [[ ${1:-} == --sign || -n ${GPGKEY:-} ]] && SIGN=(--sign)
 rm -rf "$REPO"
 mkdir -p "$REPO"
 RELEASE=https://github.com/ugoneiva/startraker/releases/download/repo
+# chaveiro temporário só com a chave pública do projeto, para conferir o que vem do CI
+KEYRING=$(mktemp --suffix=.gpg); trap 'rm -f "$KEYRING"' EXIT
+gpg --dearmor < "$ROOT/docs/startraker-chave-publica.asc" > "$KEYRING"
 for d in "$ROOT"/packages/*/; do
   echo "==> $(basename "$d")"
   # pacotes marcados com .compilar-no-ci (ex.: Pamac, que precisa da libpamac instalada para compilar)
@@ -22,7 +25,9 @@ for d in "$ROOT"/packages/*/; do
       n=$(basename "$f")
       curl -fsSL -o "$REPO/$n" "$RELEASE/$n" && curl -fsSL -o "$REPO/$n.sig" "$RELEASE/$n.sig" ||
         { echo "ERRO: $n ainda não está publicado. Faça push e espere o CI (Repositório pacman)." >&2; exit 1; }
-      echo "    baixado do CI: $n"
+      gpgv --keyring "$KEYRING" "$REPO/$n.sig" "$REPO/$n" 2>/dev/null ||
+        { rm -f "$REPO/$n" "$REPO/$n.sig"; echo "ERRO: assinatura inválida em $n (baixado do CI)" >&2; exit 1; }
+      echo "    baixado do CI e assinatura conferida: $n"
     done < <(cd "$d" && PKGDEST=/tmp makepkg --packagelist)
     continue
   fi
