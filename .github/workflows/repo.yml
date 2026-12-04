@@ -3,7 +3,7 @@ name: Repositório pacman
 on:
   push:
     branches: [main]
-    paths: ["packages/**", "scripts/build-repo.sh", ".github/workflows/repo.yml"]
+    paths: ["packages/**", "scripts/build-repo.sh", ".github/workflows/repo.yml", "docs/startraker-chave-publica.asc"]
   workflow_dispatch:
 
 permissions:
@@ -66,7 +66,9 @@ jobs:
           gh release view repo >/dev/null 2>&1 || gh release create repo \
             --title "Repositório pacman (x86_64)" \
             --notes "Os arquivos desta release são o repositório pacman do Startraker. Server = https://github.com/ugoneiva/startraker/releases/download/repo"
-          # remove pacotes antigos e envia os atuais
+          # envia só o que é novo (pacotes compilados agora, bancos e manifesto); os reaproveitados já estão lá
+          novos=(); for f in ./*; do grep -qxF "${f#./}" .reaproveitados || novos+=("$f"); done
+          gh release upload repo --clobber "${novos[@]}"
+          # remove da release o que não faz mais parte do repositório (versões antigas)
           gh release view repo --json assets -q '.assets[].name' | while read -r a; do
             [ -e "$a" ] || gh release delete-asset repo "$a" -y; done
-          gh release upload repo --clobber ./*
