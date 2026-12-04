@@ -38,7 +38,11 @@ hash_receita() {   # hash git da pasta como está no disco (inclui mudanças ain
 
 baixar() {         # baixa da release e confere a assinatura
   local n=$1
-  curl -fsSL -o "$REPO/$n" "$RELEASE/$n" && curl -fsSL -o "$REPO/$n.sig" "$RELEASE/$n.sig" || return 1
+  local u
+  for u in "$n" "$n.sig"; do   # a CDN do GitHub às vezes responde 404 logo após trocar um arquivo: tenta 3 vezes
+    curl -fsSL --retry 3 --retry-all-errors --retry-delay 5 -o "$REPO/$u" "$RELEASE/$u" ||
+      { echo "    falhou: $RELEASE/$u" >&2; return 1; }
+  done
   gpgv --keyring "$TMP/chave.gpg" "$REPO/$n.sig" "$REPO/$n" 2>/dev/null ||
     { rm -f "$REPO/$n" "$REPO/$n.sig"; echo "ERRO: assinatura inválida em $n" >&2; exit 1; }
 }
