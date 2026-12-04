@@ -1,0 +1,22 @@
+# Maintainer: Startraker Project
+pkgname=startraker-gnome
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: GNOME enxuto com extensões e aplicativos escolhidos"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(
+  gnome-shell gdm gnome-control-center gnome-session gnome-settings-daemon
+  gnome-keyring xdg-user-dirs-gtk xdg-desktop-portal-gnome gvfs gvfs-mtp gvfs-smb
+  # aplicativos
+  firefox nautilus ptyxis gnome-text-editor loupe papers gnome-calculator
+  gnome-system-monitor gnome-disk-utility file-roller baobab
+  gnome-tweaks extension-manager gnome-software flatpak
+  # extensões
+  gnome-shell-extension-appindicator gnome-shell-extension-dash-to-dock
+  # fontes
+  inter-font noto-fonts noto-fonts-emoji ttf-jetbrains-mono
+  startraker-settings startraker-branding
+)
+install=startraker-gnome.install

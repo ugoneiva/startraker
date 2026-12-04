@@ -1,0 +1,4 @@
+post_install() {
+  echo ">> Startraker Gaming: adicione seu usuário ao grupo gamemode:  sudo usermod -aG gamemode \$USER"
+  echo ">> Para usar Proton CachyOS no Steam: Propriedades do jogo > Compatibilidade > proton-cachyos"
+}

@@ -1,0 +1,17 @@
+# Maintainer: Startraker Project
+pkgname=startraker-settings
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: padrões do GNOME via dconf de sistema"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(dconf)
+source=(dconf-profile-user 00-startraker startraker-dconf.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 dconf-profile-user "$pkgdir/etc/dconf/profile/user"
+  install -Dm644 00-startraker "$pkgdir/etc/dconf/db/startraker.d/00-startraker"
+  install -Dm644 startraker-dconf.hook "$pkgdir/usr/share/libalpm/hooks/startraker-dconf.hook"
+}

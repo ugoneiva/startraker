@@ -1,0 +1,25 @@
+# Maintainer: Startraker Project
+pkgname=startraker-gaming
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: perfil gamer (Steam, Lutris, Heroic, Wine, Proton, MangoHud, GameMode, gamescope)"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(
+  # lojas e lançadores (inclui steam, lutris, heroic, faugus, mangohud, gamescope, goverlay)
+  cachyos-gaming-applications
+  # base de compatibilidade do CachyOS (wine-cachyos-opt, proton-cachyos-slr, umu, winetricks, protontricks, libs 32 bits)
+  cachyos-gaming-meta
+  # Wine do sistema (comando `wine`) e camadas DirectX
+  wine-cachyos vkd3d lib32-vkd3d
+  # desempenho
+  gamemode lib32-gamemode scx-scheds scx-manager
+  # gerenciar versões do Proton/Wine-GE
+  protonplus
+  # controles (Steam Controller, DualSense, Switch Pro...)
+  steam-devices
+  # áudio/vídeo 32 bits usados por jogos antigos
+  lib32-pipewire lib32-libpulse lib32-vulkan-icd-loader
+)
+install=startraker-gaming.install

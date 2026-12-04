@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distro: nomes e identidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@300;700&family=Michroma&family=Syne:wght@700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a mission-patch board, four candidate identities side by side for one decision
+   IDEA each concept is a mission patch + the desktop it would ship with
+   PICTURE per concept, a GNOME desktop mock-up whose wallpaper carries the logo's idea
+   COLOUR deep space ground fixed in both themes; each concept owns its band's palette
+   TYPE each concept its own display face; Inter for text
+   LAYOUT band per concept: text and swatches beside a 16:10 desktop; stacked on phone */
+:root{color-scheme:dark;--bg:#070914;--ink:#eef1fa;--mut:#a9b0c8;--line:#262b44}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font:700 clamp(32px,5vw,52px)/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+header p{max-width:68ch;color:var(--mut);margin:0 0 10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:24px}
+.facts div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#0d1124}
+.facts b{display:block;font-size:17px}
+.facts span{color:var(--mut);font-size:14px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--ink);outline:none}
+.nav i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.c{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center}
+.mark{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.mark svg{width:72px;height:72px;flex:none}
+.mark h2{margin:0;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.01em}
+.tag{color:var(--mut);margin:0 0 14px;font-size:17px}
+.c p{margin:0 0 12px;max-width:60ch}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.pal div{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);white-space:nowrap}
+.pal i{width:28px;height:28px;border-radius:6px;border:1px solid #ffffff22;display:inline-block}
+.meta{font-size:14px;color:var(--mut);margin-top:10px}
+.meta b{color:var(--ink);font-weight:600}
+.scr{aspect-ratio:16/10;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a,0 24px 48px -24px #000}
+.scr svg{display:block;width:100%;height:100%}
+.rec{border-radius:12px;padding:18px 20px;margin-top:6px}
+.rec h3{margin:0 0 6px;font-size:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td code{font-size:14px;color:#cfe3ff;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+h2.s{font:700 clamp(26px,3vw,34px)/1.1 Outfit,sans-serif;margin:0 0 16px}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.grid .scr{order:-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none}.mark svg{width:56px;height:56px}}
+@media(prefers-reduced-motion:no-preference){.tw{animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Quatro identidades espaciais para a sua distro Arch</h1>
+<p>Cada conceito traz nome, significado, logo, paleta e o desktop GNOME que a ISO entregaria. A base técnica é a mesma nos quatro: Arch, repositórios do CachyOS, kernel Zen como padrão e detecção automática de GPU.</p>
+<p>Minha recomendação é <b>Zênite</b>: o nome é curto, soa bem em português e inglês e já carrega o “Zen” do kernel principal.</p>
+<nav class="nav" id="nav"></nav>
+<div class="facts">
+<div><b>Arch + CachyOS</b><span>core/extra do Arch + cachyos-v3/v4 otimizados</span></div>
+<div><b>linux-zen padrão</b><span>linux-lts como reserva no menu de boot</span></div>
+<div><b>NVIDIA · AMD · Intel</b><span>pacote de detecção instala o driver certo</span></div>
+<div><b>Repositório público</b><span>GitHub, pacotes e ISO assinados com GPG</span></div>
+</div>
+</div></header>
+
+<main id="concepts"></main>
+
+<section class="band c"><div class="wrap">
+<h2 class="s">Base técnica comum (vale para qualquer nome)</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Camada</th><th>Escolha</th><th>Pacotes</th></tr></thead>
+<tbody>
+<tr><td>Kernel</td><td>Zen como padrão, LTS de reserva</td><td><code>linux-zen linux-zen-headers linux-lts linux-lts-headers</code></td></tr>
+<tr><td>NVIDIA</td><td>Módulo aberto (Turing em diante), DKMS para seguir qualquer kernel</td><td><code>nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings</code></td></tr>
+<tr><td>NVIDIA antiga</td><td>Pascal/Maxwell pelo driver legado (580xx)</td><td><code>nvidia-580xx-dkms</code> (AUR/CachyOS)</td></tr>
+<tr><td>AMD</td><td>Mesa + RADV, sem driver proprietário</td><td><code>mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver</code></td></tr>
+<tr><td>Intel</td><td>Mesa + ANV + mídia por hardware</td><td><code>mesa vulkan-intel lib32-vulkan-intel intel-media-driver</code></td></tr>
+<tr><td>Híbridos</td><td>Notebook Intel/AMD + NVIDIA com troca por app</td><td><code>switcheroo-control nvidia-prime</code></td></tr>
+<tr><td>Detecção</td><td>Pacote próprio lê <code>lspci</code> no instalador e na ISO live (no estilo do chwd do CachyOS)</td><td><code>&lt;nome&gt;-hwdetect</code></td></tr>
+<tr><td>Disco</td><td>btrfs + snapper + snapshots inicializáveis</td><td><code>snapper snap-pac limine-snapper-sync</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Uma pesquisa rápida não encontrou distros com estes nomes. Antes de fechar, ainda é preciso checar marca registrada (INPI), domínio e nome no GitHub.</div></footer>
+
+<script>
+{
+const C=[
+{id:'zenite',name:'Zênite',font:"700 1em Outfit,sans-serif",tag:'O ponto mais alto do céu, logo acima de quem observa.',
+ why:'É o trocadilho natural com o kernel Zen: “Zen” + “ite”. A imagem também é a de chegar ao topo, com tudo exatamente acima de você. Fica bem como ISO (<code>zenite-2026.12-x86_64.iso</code>) e como pacotes (<code>zenite-settings</code>, <code>zenite-hwdetect</code>).',
+ ground:'#0b1236',band:'linear-gradient(180deg,#0b1236,#070914)',acc:'#ff6b57',pal:[['Céu profundo','#0b1236'],['Azul zênite','#2f6bff'],['Luz do meio-dia','#e8f4ff'],['Coral','#ff6b57']],
+ typ:'Outfit 700 + Inter',gnome:'Escuro azul, dock embaixo, acento coral',scene:'zenite',rec:1},
+{id:'lagrange',name:'Lagrange',font:"400 .82em Michroma,sans-serif",tag:'O ponto de equilíbrio entre duas forças, onde opera o telescópio James Webb.',
+ why:'Representa a distro parada no ponto estável entre a pureza do Arch e o desempenho do CachyOS. O L2 marcado no logo é a sua distro. O nome é sério, técnico e internacional.',
+ ground:'#140a20',band:'linear-gradient(180deg,#140a20,#070914)',acc:'#ff8a3d',pal:[['Infravermelho','#140a20'],['Magenta Webb','#e0407b'],['Poeira','#ff8a3d'],['Espelho','#f4e9ff']],
+ typ:'Michroma + Inter',gnome:'Grafite violeta, dock à esquerda, acento magenta',scene:'lagrange'},
+{id:'perihelio',name:'Perihélio',font:"800 1em Syne,sans-serif",tag:'O ponto da órbita mais perto do Sol, onde o planeta corre mais rápido.',
+ why:'A segunda lei de Kepler vira o argumento da distro: perto do Sol, a velocidade é máxima, como acontece com o Zen e os pacotes v3/v4. Tem personalidade forte e visual quente.',
+ ground:'#1a0906',band:'linear-gradient(180deg,#1a0906,#070914)',acc:'#ff4b1f',pal:[['Corona','#1a0906'],['Fotosfera','#ff4b1f'],['Plasma','#ffb199'],['Branco solar','#fff4ec']],
+ typ:'Syne 800 + Inter',gnome:'Escuro quente, dock flutuante, acento laranja-sol',scene:'perihelio'},
+{id:'startraker',name:'Startraker',font:"800 .78em Orbitron,sans-serif",tag:'O sensor de estrelas que orienta naves reconhecendo constelações.',
+ why:'É o seu próprio nome de usuário, então a distro já nasce com assinatura. Faz sentido para um sistema de quem trabalha com segurança, porque fala de orientação, vigilância e precisão. Pode ser o nome do projeto com uma versão de codinome estelar (ex.: Startraker “Vega”).',
+ ground:'#04121a',band:'linear-gradient(180deg,#04121a,#070914)',acc:'#ff3b4f',pal:[['Vácuo','#04121a'],['Gelo','#9fe3ff'],['Retícula','#ff3b4f'],['Estrela','#ffffff']],
+ typ:'Orbitron 800 + Inter',gnome:'Preto azulado, painel mínimo, retícula vermelha',scene:'startraker'}
+];
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const stars=(n,h,col)=>{let s='';for(let i=0;i<n;i++){const r=rnd()*1.3+.3;s+=`<circle cx="${(rnd()*640).toFixed(1)}" cy="${(rnd()*h).toFixed(1)}" r="${r.toFixed(2)}" fill="${col}" opacity="${(.3+rnd()*.7).toFixed(2)}"${i%9==0?' class="tw"':''}/>`}return s};
+const logo={
+zenite:`<circle cx="50" cy="50" r="46" fill="#0b1236" stroke="#2f6bff" stroke-width="3"/><path d="M10 66 A52 30 0 0 1 90 66" fill="none" stroke="#e8f4ff" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="60" x2="50" y2="26" stroke="#2f6bff" stroke-width="3"/><path d="M50 12 L54 22 L64 26 L54 30 L50 40 L46 30 L36 26 L46 22Z" fill="#ff6b57"/>`,
+lagrange:`<circle cx="50" cy="50" r="46" fill="#140a20" stroke="#e0407b" stroke-width="3"/><circle cx="50" cy="50" r="26" fill="none" stroke="#f4e9ff55" stroke-width="2"/><circle cx="36" cy="50" r="9" fill="#ff8a3d"/><circle cx="62" cy="50" r="4" fill="#f4e9ff"/><circle cx="50" cy="27" r="2.5" fill="#f4e9ff99"/><circle cx="50" cy="73" r="2.5" fill="#f4e9ff99"/><circle cx="24" cy="50" r="2.5" fill="#f4e9ff99"/><circle cx="76" cy="50" r="6" fill="none" stroke="#e0407b" stroke-width="3"/><circle cx="76" cy="50" r="2.5" fill="#e0407b"/>`,
+perihelio:`<circle cx="50" cy="50" r="46" fill="#1a0906" stroke="#ff4b1f" stroke-width="3"/><ellipse cx="56" cy="50" rx="36" ry="20" fill="none" stroke="#ffb199" stroke-width="2.5" transform="rotate(-20 56 50)"/><circle cx="34" cy="56" r="12" fill="#ff4b1f"/><circle cx="22" cy="64" r="5" fill="#fff4ec"/><path d="M30 72 l-10 6 M33 76 l-8 5" stroke="#fff4ec88" stroke-width="2" stroke-linecap="round"/>`,
+startraker:`<circle cx="50" cy="50" r="46" fill="#04121a" stroke="#9fe3ff" stroke-width="3"/><circle cx="50" cy="50" r="24" fill="none" stroke="#ff3b4f" stroke-width="2.5"/><path d="M50 18v12M50 70v12M18 50h12M70 50h12" stroke="#ff3b4f" stroke-width="2.5"/><path d="M40 58 L50 40 L62 54Z" fill="none" stroke="#9fe3ff" stroke-width="1.5"/><circle cx="40" cy="58" r="3" fill="#fff"/><circle cx="50" cy="40" r="4" fill="#fff"/><circle cx="62" cy="54" r="2.5" fill="#fff"/>`
+};
+const wall={
+zenite:()=>`<defs><linearGradient id="zg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a26"/><stop offset=".7" stop-color="#1b3aa8"/><stop offset="1" stop-color="#6aa0ff"/></linearGradient><radialGradient id="zs"><stop offset="0" stop-color="#ff6b57"/><stop offset="1" stop-color="#ff6b5700"/></radialGradient></defs><rect width="640" height="400" fill="url(#zg)"/>${stars(110,260,'#e8f4ff')}<ellipse cx="320" cy="640" rx="560" ry="300" fill="#081030"/><ellipse cx="320" cy="640" rx="560" ry="300" fill="none" stroke="#e8f4ff" stroke-width="3" opacity=".85"/><line x1="320" y1="340" x2="320" y2="110" stroke="#e8f4ff" stroke-width="1.5" opacity=".6"/><circle cx="320" cy="92" r="46" fill="url(#zs)"/><path d="M320 66 L327 85 L346 92 L327 99 L320 118 L313 99 L294 92 L313 85Z" fill="#ff6b57"/>`,
+lagrange:()=>`<defs><radialGradient id="lg" cx=".3" cy=".55"><stop offset="0" stop-color="#3a1240"/><stop offset="1" stop-color="#0b0614"/></radialGradient><radialGradient id="ls"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".5" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff8a3d00"/></radialGradient></defs><rect width="640" height="400" fill="url(#lg)"/>${stars(120,400,'#f4e9ff')}<circle cx="320" cy="210" r="150" fill="none" stroke="#f4e9ff" stroke-opacity=".25" stroke-dasharray="3 6"/><circle cx="210" cy="210" r="70" fill="url(#ls)"/><circle cx="210" cy="210" r="34" fill="#ff8a3d"/><circle cx="440" cy="210" r="12" fill="#6fa8ff"/>${[[320,60],[320,360],[170,210]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#f4e9ff" opacity=".7"/>`).join('')}<circle cx="490" cy="210" r="22" fill="none" stroke="#e0407b" stroke-width="2"/><g transform="translate(490 210)"><path d="M0 -9 L8 -4.5 L8 4.5 L0 9 L-8 4.5 L-8 -4.5Z" fill="#e8b84a"/></g>`,
+perihelio:()=>`<defs><radialGradient id="pg" cx="0" cy=".6" r="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset=".25" stop-color="#b3200b"/><stop offset=".6" stop-color="#2a0a06"/><stop offset="1" stop-color="#0d0403"/></radialGradient></defs><rect width="640" height="400" fill="url(#pg)"/>${stars(70,400,'#fff4ec')}<circle cx="-20" cy="240" r="190" fill="#ff4b1f"/><circle cx="-20" cy="240" r="190" fill="none" stroke="#ffb199" stroke-width="6" opacity=".5"/><ellipse cx="330" cy="230" rx="300" ry="120" fill="none" stroke="#ffb199" stroke-width="2" opacity=".7" transform="rotate(-8 330 230)"/><circle cx="196" cy="300" r="14" fill="#fff4ec"/>${[0,1,2,3].map(i=>`<path d="M${226+i*10} ${316+i*6} l${46-i*8} ${14-i*2}" stroke="#fff4ec" stroke-width="${3-i*.6}" stroke-linecap="round" opacity="${.7-i*.15}"/>`).join('')}`,
+startraker:()=>`<rect width="640" height="400" fill="#04121a"/>${stars(220,400,'#9fe3ff')}<g stroke="#9fe3ff" stroke-width="1" opacity=".55" fill="none"><path d="M250 260 L330 150 L410 230 Z"/><path d="M410 230 L470 200 M330 150 L300 100"/></g>${[[250,260,3],[330,150,4.5],[410,230,3.5],[470,200,2.2],[300,100,2.2]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="#fff"/>`).join('')}<circle cx="330" cy="205" r="105" fill="none" stroke="#ff3b4f" stroke-width="1.5"/><circle cx="330" cy="205" r="140" fill="none" stroke="#ff3b4f" stroke-width="1" stroke-dasharray="2 8"/><path d="M330 70v40M330 300v40M175 205h40M445 205h40" stroke="#ff3b4f" stroke-width="2"/>`
+};
+const desk=c=>{const icons=['#e8f4ff',c.pal[1][1],c.acc,'#7c869f','#3b4258'];const dw=icons.length*34+14;return `<svg viewBox="0 0 640 400" role="img" aria-label="Desktop GNOME do conceito ${c.name}">${wall[c.scene]()}<rect width="640" height="22" fill="#000" opacity=".78"/><rect x="10" y="7" width="22" height="8" rx="4" fill="#fff"/><circle cx="42" cy="11" r="3.5" fill="#fff" opacity=".55"/><circle cx="54" cy="11" r="3.5" fill="#fff" opacity=".55"/><text x="320" y="15.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#fff">qui 4 dez 10:42</text><g fill="#fff" opacity=".85"><rect x="580" y="8" width="10" height="7" rx="1"/><circle cx="604" cy="11" r="4"/><rect x="616" y="7" width="14" height="8" rx="2"/></g><rect x="${320-dw/2}" y="352" width="${dw}" height="40" rx="12" fill="#000" opacity=".45"/>${icons.map((col,i)=>`<rect x="${320-dw/2+10+i*34}" y="358" width="28" height="28" rx="8" fill="${col}"/>`).join('')}<g transform="translate(${320-dw/2+10} 358) scale(.28)">${logo[c.id]}</g></svg>`};
+document.getElementById('nav').innerHTML=C.map(c=>`<a href="#${c.id}"><i style="background:${c.acc}"></i>${c.name}</a>`).join('');
+document.getElementById('concepts').innerHTML=C.map(c=>`<section class="band c" id="${c.id}" style="background:${c.band}"><div class="wrap grid">
+<div><div class="mark"><svg viewBox="0 0 100 100" aria-hidden="true">${logo[c.id]}</svg><h2 style="font:${c.font}">${c.name}</h2></div>
+<p class="tag">${c.tag}</p><p>${c.why}</p>
+<div class="pal">${c.pal.map(p=>`<div><i style="background:${p[1]}"></i>${p[0]} ${p[1]}</div>`).join('')}</div>
+<div class="meta"><b>Tipografia:</b> ${c.typ}<br><b>GNOME:</b> ${c.gnome}</div>
+${c.rec?`<div class="rec" style="background:#2f6bff22;border:1px solid #2f6bff66"><h3>Recomendado</h3>É o que melhor junta o significado (topo), a técnica (Zen) e um nome fácil de lembrar e de digitar.</div>`:''}
+</div><div class="scr">${desk(c)}</div></div></section>`).join('');
+}
+</script>
+</body>
+</html>

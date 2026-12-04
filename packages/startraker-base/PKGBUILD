@@ -1,0 +1,26 @@
+# Maintainer: Startraker Project
+pkgname=startraker-base
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: metapacote da base do sistema (kernel Zen, btrfs/snapper, zram, áudio, rede)"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(
+  base base-devel linux-firmware sof-firmware
+  # kernel: Zen padrão, LTS de reserva
+  linux-zen linux-zen-headers linux-lts linux-lts-headers dkms
+  # repositórios CachyOS
+  cachyos-keyring cachyos-mirrorlist cachyos-v3-mirrorlist
+  # disco e snapshots
+  btrfs-progs snapper snap-pac limine limine-snapper-sync
+  # ajustes de desempenho do CachyOS (zram, sysctl, ntsync, ananicy, limites)
+  cachyos-settings
+  # áudio
+  pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber
+  # rede, bluetooth, energia, firmware
+  networkmanager bluez bluez-utils power-profiles-daemon fwupd
+  # utilidades
+  sudo git nano vim htop man-db man-pages bash-completion
+  startraker-hwdetect
+)

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# startraker-hwdetect: detecta CPU/GPU e indica (ou instala) os pacotes certos.
+# Uso: startraker-hwdetect            -> só mostra o diagnóstico e a lista
+#      startraker-hwdetect --install  -> instala com pacman (precisa de root)
+#      startraker-hwdetect --list     -> imprime só os nomes dos pacotes (para o instalador)
+set -euo pipefail
+
+MODE=show
+case "${1:-}" in
+  --install) MODE=install ;;
+  --list)    MODE=list ;;
+  -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+  "") ;;
+  *) echo "opção desconhecida: $1" >&2; exit 2 ;;
+esac
+
+pkgs=()
+notes=()
+add() { for p in "$@"; do [[ " ${pkgs[*]} " == *" $p "* ]] || pkgs+=("$p"); done; }
+
+# ---- CPU: microcódigo e nível x86-64 ----
+if grep -q GenuineIntel /proc/cpuinfo; then add intel-ucode; cpu=Intel
+elif grep -q AuthenticAMD /proc/cpuinfo; then add amd-ucode; cpu=AMD
+else cpu=desconhecida; fi
+
+level=v1
+ldso=$(ls /usr/lib/ld-linux-x86-64.so.2 2>/dev/null || true)
+if [[ -n $ldso ]]; then
+  for l in v4 v3 v2; do
+    if "$ldso" --help 2>/dev/null | grep -q "x86-64-$l (supported, searched)"; then level=$l; break; fi
+  done
+fi
+
+# ---- GPUs (classe 03xx = vídeo) ----
+mapfile -t gpus < <(lspci -nn -d ::0300; lspci -nn -d ::0302; lspci -nn -d ::0380)
+has_nv=0; has_amd=0; has_intel=0
+for g in "${gpus[@]}"; do
+  [[ -z $g ]] && continue
+  id=$(grep -oE '\[[0-9a-f]{4}:[0-9a-f]{4}\]' <<<"$g" | tail -1 | tr -d '[]')
+  ven=${id%%:*}; dev=${id##*:}
+  case $ven in
+    10de)
+      has_nv=1
+      # Turing (0x1e00) em diante usa o módulo aberto; antes disso, ramo legado 580xx
+      if (( 16#$dev >= 16#1e00 )); then
+        add nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings
+      else
+        add nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils
+        notes+=("NVIDIA anterior à Turing ($id): usando o ramo legado 580xx.")
+      fi ;;
+    1002) has_amd=1; add mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon ;;
+    8086) has_intel=1; add mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver ;;
+  esac
+done
+
+# híbrido (notebook iGPU + NVIDIA)
+if (( has_nv && (has_amd || has_intel) )); then
+  add switcheroo-control nvidia-prime
+  notes+=("Gráfico híbrido: use 'prime-run <app>' ou o menu 'Iniciar com placa dedicada'.")
+fi
+(( ${#gpus[@]} )) || notes+=("Nenhuma GPU encontrada (VM sem vídeo?).")
+grep -qi hypervisor /proc/cpuinfo && notes+=("Máquina virtual detectada.")
+
+case $MODE in
+  list) printf '%s\n' "${pkgs[@]}" ;;
+  show|install)
+    echo "CPU: $cpu (x86-64-$level)"
+    for g in "${gpus[@]}"; do [[ -n $g ]] && echo "GPU: ${g#* }"; done
+    for n in "${notes[@]}"; do echo "• $n"; done
+    echo "Pacotes: ${pkgs[*]}"
+    if [[ $MODE == install ]]; then
+      [[ $EUID -eq 0 ]] || { echo "rode como root para instalar" >&2; exit 1; }
+      pacman -S --needed --noconfirm "${pkgs[@]}"
+    fi ;;
+esac

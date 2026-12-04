@@ -1,0 +1,15 @@
+# Maintainer: Startraker Project
+pkgname=startraker-hwdetect
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Startraker: detecção de CPU/GPU (NVIDIA, AMD, Intel) e escolha de drivers"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later')
+depends=(bash pciutils pacman)
+source=(startraker-hwdetect)
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 startraker-hwdetect "$pkgdir/usr/bin/startraker-hwdetect"
+}
