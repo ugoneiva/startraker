@@ -12,8 +12,20 @@ SIGN=(); [[ ${1:-} == --sign || -n ${GPGKEY:-} ]] && SIGN=(--sign)
 # recompila tudo do zero: remove versões antigas para o banco não misturar
 rm -rf "$REPO"
 mkdir -p "$REPO"
+RELEASE=https://github.com/ugoneiva/startraker/releases/download/repo
 for d in "$ROOT"/packages/*/; do
   echo "==> $(basename "$d")"
+  # pacotes marcados com .compilar-no-ci (ex.: Pamac, que precisa da libpamac instalada para compilar)
+  # são compilados só no GitHub Actions; fora dele, baixa a versão já publicada e assinada
+  if [[ -f $d/.compilar-no-ci && ${GITHUB_ACTIONS:-} != true ]]; then
+    while read -r f; do
+      n=$(basename "$f")
+      curl -fsSL -o "$REPO/$n" "$RELEASE/$n" && curl -fsSL -o "$REPO/$n.sig" "$RELEASE/$n.sig" ||
+        { echo "ERRO: $n ainda não está publicado. Faça push e espere o CI (Repositório pacman)." >&2; exit 1; }
+      echo "    baixado do CI: $n"
+    done < <(cd "$d" && PKGDEST=/tmp makepkg --packagelist)
+    continue
+  fi
   ( cd "$d" && PKGDEST="$REPO" makepkg -f --nodeps --cleanbuild "${SIGN[@]}" )
 done
 cd "$REPO"

@@ -25,6 +25,10 @@ jobs:
           # dependências de compilação (fortivpn-client em Go/Fyne e strongswan-ikev1)
           pacman -S --noconfirm --needed go mesa libglvnd libx11 libxcursor libxrandr libxinerama libxi libxxf86vm \
             gtk3 gmp curl openssl sqlite libcap pam systemd
+          # Pamac: ferramentas de compilação e bibliotecas
+          pacman -S --noconfirm --needed gettext itstool vala asciidoc meson ninja gobject-introspection xorgproto \
+            json-glib libsoup3 dbus-glib polkit vte3 libnotify appstream appstream-glib archlinux-appstream-data \
+            gnutls flatpak libhandy libadwaita gtk4 desktop-file-utils
           useradd -m builder
       - uses: actions/checkout@v4
       - name: Importar a subchave de assinatura
@@ -33,6 +37,12 @@ jobs:
         run: |
           test -n "$GPG_SIGNING_KEY" || { echo "::error::secret GPG_SIGNING_KEY ausente"; exit 1; }
           printf '%s\n' "$GPG_SIGNING_KEY" | sudo -u builder gpg --batch --import
+      - name: Pré-compilar a libpamac (o Pamac compila contra ela)
+        run: |
+          chown -R builder: "$GITHUB_WORKSPACE"
+          cd packages/libpamac-aur
+          sudo -u builder env PKGDEST=/tmp/libpamac makepkg -f --nodeps
+          pacman -U --noconfirm /tmp/libpamac/libpamac-aur-*.pkg.tar.zst
       - name: Compilar e assinar pacotes
         env:
           GPGKEY: ${{ secrets.GPG_KEY_FPR }}

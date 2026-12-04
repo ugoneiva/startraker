@@ -10,3 +10,4 @@ packages/startraker-dicionario-pt-br/*.aff
 packages/startraker-dicionario-pt-br/README_*.txt
 packages/fortivpn-client/fortivpn-client/
 packages/strongswan-ikev1/*.tar.*
+packages/*/*.zip
