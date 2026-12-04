@@ -11,6 +11,7 @@ REPO=$ROOT/repo/x86_64
 [[ $EUID -eq 0 ]] || { echo "Rode com sudo: sudo $0" >&2; exit 1; }
 [[ -f $REPO/startraker.db ]] || { echo "Repositório local ausente. Rode antes (sem sudo): scripts/build-repo.sh" >&2; exit 1; }
 command -v mkarchiso >/dev/null || { echo "Instale o archiso: pacman -S archiso" >&2; exit 1; }
+[[ -d /usr/lib/grub/x86_64-efi ]] || { echo "O menu UEFI da ISO usa GRUB. Instale (não altera o seu boot): pacman -S grub" >&2; exit 1; }
 
 mkdir -p "$OUTDIR"
 LOG="$OUTDIR/build-$(date +%Y%m%d-%H%M).log"

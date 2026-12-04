@@ -1,0 +1,45 @@
+# Startraker: tema do menu UEFI da ISO (GRUB)
+title-text: ""
+desktop-image: "fundo.png"
+desktop-color: "#04121a"
+terminal-font: "Unifont Regular 16"
+terminal-box: ""
+
++ boot_menu {
+    left = 50%-360
+    top = 38%
+    width = 720
+    height = 44%
+    item_font = "Unifont Regular 16"
+    item_color = "#cfe9f5"
+    selected_item_font = "Unifont Regular 16"
+    selected_item_color = "#ffffff"
+    selected_item_pixmap_style = "sel_*.png"
+    item_height = 34
+    item_padding = 14
+    item_spacing = 6
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+}
+
++ label {
+    id = "__timeout__"
+    left = 0
+    top = 86%
+    width = 100%
+    align = "center"
+    color = "#9fe3ff"
+    font = "Unifont Regular 16"
+    text = "Iniciando automaticamente em %d s"
+}
+
++ label {
+    left = 0
+    top = 90%
+    width = 100%
+    align = "center"
+    color = "#7f9aa8"
+    font = "Unifont Regular 16"
+    text = "↑ ↓ escolher   ·   Enter iniciar   ·   E editar   ·   C linha de comando"
+}

@@ -100,6 +100,15 @@ if shutil.which("rsvg-convert"):
               f'<stop offset="1" stop-color="{VACUO}"/></radialGradient></defs>'
               f'<rect width="640" height="480" fill="url(#g)"/>{st}<g transform="translate(200 18)">{wm}</g></svg>')
     png(splash, ROOT / "iso/syslinux/splash.png", "-w", "640", "-h", "480")
+    # fundo do menu UEFI da ISO (GRUB, 1920x1080): mesmo céu, marca maior no topo
+    st2 = "".join(f'<circle cx="{rnd.random()*1920:.0f}" cy="{rnd.random()*1080:.0f}" r="{rnd.random()*1.4+.4:.1f}" '
+                  f'fill="{GELO}" opacity="{.25+rnd.random()*.6:.2f}"/>' for _ in range(420))
+    wm2 = wordmark(480, 300, True).split(">", 1)[1].rsplit("</svg>", 1)[0]
+    grubbg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">'
+              f'<defs><radialGradient id="g" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#0a2633"/>'
+              f'<stop offset="1" stop-color="{VACUO}"/></radialGradient></defs>'
+              f'<rect width="1920" height="1080" fill="url(#g)"/>{st2}<g transform="translate(720 60)">{wm2}</g></svg>')
+    png(grubbg, ROOT / "iso/grub/themes/startraker/fundo.png", "-w", "1920", "-h", "1080")
     print("PNGs regenerados para o codinome", CODENAME)
 
 # logo em texto para o fastfetch ($1 = vermelho da retícula, $2 = gelo)
