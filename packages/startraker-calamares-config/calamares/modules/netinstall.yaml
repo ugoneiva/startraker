@@ -1,6 +1,6 @@
 # Startraker: perfis oferecidos no instalador
-- name: "Startraker (essencial)"
-  description: "Sistema base, GNOME e identidade Startraker"
+- name: "StartrakerOS (essencial)"
+  description: "Sistema base, GNOME e identidade StartrakerOS"
   hidden: true
   selected: true
   critical: true
@@ -17,7 +17,7 @@
     - chwd
 
 - name: "Perfil Gamer"
-  description: "Steam, Lutris, Heroic, Wine/Proton CachyOS, MangoHud, GameMode, gamescope"
+  description: "Steam, Lutris, Heroic, Wine/Proton CachyOS, MangoHud, GameMode, gamescope e modo console (Steam Big Picture na tela de login)"
   selected: true
   packages:
     - startraker-gaming
@@ -39,16 +39,26 @@
     - startraker-seguranca
 
 - name: "Desenvolvimento"
-  description: "Linguagens e contêineres: Python, Go, Node.js, Podman, Distrobox"
+  description: "Code - OSS, linguagens (Python, Go, Node.js, Rust via mise/rustup), Podman com comandos do Docker, Distrobox, lazygit, delta, direnv"
   selected: false
   packages:
+    - code
     - python
     - python-pip
+    - uv
     - go
     - nodejs
     - npm
+    - rustup
+    - mise
+    - github-cli
     - podman
+    - podman-docker
+    - podman-compose
     - distrobox
+    - lazygit
+    - git-delta
+    - direnv
 
 - name: "Virtualização"
   description: "Máquinas virtuais com virt-manager e QEMU/KVM"

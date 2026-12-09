@@ -83,9 +83,18 @@ if [[ $fab == Acer* ]]; then
     extra startraker-acer-predator
     notes+=("Acer Predator PT316-51s: botão Turbo, perfis, ventoinhas e RGB do teclado (app 'Turbo e RGB').")
   elif [[ $modelo == Predator* || $modelo == Nitro* ]]; then
-    notes+=("Acer $modelo: o painel Turbo/RGB do Startraker foi testado só no PT316-51s e não é instalado aqui.")
+    notes+=("Acer $modelo: o painel Turbo/RGB do StartrakerOS foi testado só no PT316-51s e não é instalado aqui.")
   fi
 fi
+# ---- controles ----
+# receptor sem fio do controle Xbox (USB): precisa do driver xone (o do kernel não fala com ele)
+usb_ids=$(for d in /sys/bus/usb/devices/*; do
+  [[ -r $d/idVendor ]] && echo "$(<"$d/idVendor"):$(<"$d/idProduct")"; done 2>/dev/null || true)
+if grep -qE '^045e:(02e6|02fe|02f9|091e)$' <<<"$usb_ids"; then
+  extra xone-dkms
+  notes+=("Receptor sem fio do controle Xbox: driver xone (o controle pareia pelo botão do receptor).")
+fi
+
 (( ${#gpus[@]} )) || notes+=("Nenhuma GPU encontrada (VM sem vídeo?).")
 grep -qi hypervisor /proc/cpuinfo && notes+=("Máquina virtual detectada.")
 

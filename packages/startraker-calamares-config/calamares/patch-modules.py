@@ -4,7 +4,7 @@ Roda na sessão live, antes de abrir o instalador. Se o texto original mudar num
 versão nova do cachyos-calamares, avisa e segue (não quebra a instalação)."""
 import re, sys
 osr = dict(l.strip().split("=", 1) for l in open("/usr/lib/os-release") if "=" in l)
-NAME = osr.get("PRETTY_NAME", "Startraker Linux").strip('"')
+NAME = osr.get("PRETTY_NAME", "StartrakerOS").strip('"')
 M = "/usr/lib/calamares/modules"
 PALETA = "04121a;ff3b4f;7ee0a1;ffd479;5fa8ff;ff7ab8;9fe3ff;e8f4ff"
 patches = {
@@ -19,7 +19,7 @@ patches = {
         (r'"interface_branding:\\n"', f'"interface_branding: {NAME}\\\\ninterface_branding_colour: 1\\\\n"'),
     ],
     f"{M}/chwd/main.py": [
-        (r'for CachyOS\.\.\.', 'for Startraker...'),
+        (r'for CachyOS\.\.\.', 'for StartrakerOS...'),
     ],
 }
 falhas = 0

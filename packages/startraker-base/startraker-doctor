@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# startraker-doctor: confere a saúde do StartrakerOS e aponta o que fazer.
+# Uso: startraker-doctor              -> diagnóstico na tela
+#      startraker-doctor --relatorio  -> também grava ~/startraker-diagnostico-<data>.txt
+#                                        (sem cores; usuário e nome da máquina trocados por <usuario>/<maquina>)
+# Não precisa de root e não muda nada no sistema.
+set -uo pipefail
+
+RELATORIO=0
+case "${1:-}" in
+  --relatorio) RELATORIO=1 ;;
+  -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+  "") ;;
+  *) echo "opção desconhecida: $1" >&2; exit 2 ;;
+esac
+
+if [[ -t 1 ]] || (( RELATORIO )); then
+  R=$'\e[1;31m' G=$'\e[1;32m' Y=$'\e[1;33m' C=$'\e[1;36m' D=$'\e[2m' N=$'\e[0m'
+else R= G= Y= C= D= N=; fi
+erros=0; avisos=0
+secao() { printf '\n%s⌖ %s%s\n' "$C" "$1" "$N"; }
+ok()    { printf '  %s✔%s %s\n' "$G" "$N" "$1"; }
+aviso() { printf '  %s⚠%s %s\n' "$Y" "$N" "$1"; [[ -n ${2:-} ]] && printf '    %s→ %s%s\n' "$D" "$2" "$N"; avisos=$((avisos+1)); }
+erro()  { printf '  %s✘%s %s\n' "$R" "$N" "$1"; [[ -n ${2:-} ]] && printf '    %s→ %s%s\n' "$D" "$2" "$N"; erros=$((erros+1)); }
+info()  { printf '  %s•%s %s\n' "$D" "$N" "$1"; }
+tem()   { command -v "$1" >/dev/null 2>&1; }
+pkg()   { pacman -Q "$1" >/dev/null 2>&1; }
+ligado() { local s; s=$(cut -d. -f1 /proc/uptime); local d=$((s/86400)) h=$((s%86400/3600)) m=$((s%3600/60))
+           (( d )) && printf '%d d %d h' "$d" "$h" || printf '%d h %d min' "$h" "$m"; }
+
+principal() {
+  printf '%sStartrakerOS — diagnóstico%s  %s\n' "$R" "$N" "$(date '+%d/%m/%Y %H:%M')"
+
+  # ---------------------------------------------------------------- sistema
+  secao "Sistema"
+  . /etc/os-release 2>/dev/null
+  info "${PRETTY_NAME:-desconhecido} · kernel $(uname -r) · ligado há $(ligado)"
+  if [[ -d /usr/lib/modules/$(uname -r) ]]; then ok "Kernel em uso está instalado (módulos presentes)"
+  else erro "O kernel em uso foi atualizado e os módulos dele já não existem" "Reinicie o computador (pendrive, som ou rede podem falhar até lá)"; fi
+  if [[ -s /run/startraker/reinicio-necessario ]]; then
+    aviso "Há atualizações que só valem depois de reiniciar: $(tr '\n' ' ' < /run/startraker/reinicio-necessario)" "Reinicie quando puder"
+  fi
+
+  # ---------------------------------------------------------------- atualizações
+  secao "Atualizações"
+  ult=$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1 | grep -oE '^\[[^]]+\]' | tr -d '[]')
+  if [[ -n $ult ]]; then
+    dias=$(( ( $(date +%s) - $(date -d "${ult%%[+-]????}" +%s 2>/dev/null || date +%s) ) / 86400 ))
+    if (( dias > 14 )); then aviso "Última atualização completa há $dias dias" "Atualize pela Startraker Central (Início → Atualizar o sistema)"
+    else ok "Última atualização completa há $dias dia(s)"; fi
+  else aviso "Não achei registro de atualização completa no pacman.log"; fi
+  if tem checkupdates; then
+    n=$(timeout 60 checkupdates 2>/dev/null | wc -l)
+    (( n > 0 )) && info "$n pacote(s) com atualização disponível" || ok "Nenhuma atualização pendente nos repositórios"
+  fi
+  pacnew=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
+  (( pacnew > 0 )) && aviso "$pacnew arquivo(s) .pacnew em /etc (configuração nova esperando revisão)" "Compare com: sudo pacdiff" \
+                   || ok "Nenhum .pacnew esperando revisão"
+  orf=$(pacman -Qdtq 2>/dev/null | wc -l)
+  (( orf > 0 )) && info "$orf pacote(s) órfão(s) (sobras de dependências): sudo pacman -Rns \$(pacman -Qdtq)"
+
+  # ---------------------------------------------------------------- vídeo
+  secao "Placa de vídeo e drivers"
+  if tem lspci; then
+    for classe in 0300 0302 0380; do
+      for slot in $(lspci -n -d "::$classe" 2>/dev/null | awk '{print $1}'); do
+        bloco=$(lspci -k -s "$slot" 2>/dev/null)
+        nome=$(head -1 <<<"$bloco" | sed -E 's/^[0-9a-f:.]+ [^:]+: //; s/ \(rev [0-9a-f]+\)//')
+        drv=$(grep -oP 'Kernel driver in use: \K\S+' <<<"$bloco")
+        if [[ -n $drv ]]; then ok "$nome → driver $drv"
+        else erro "$nome → nenhum driver carregado" "Rode: sudo startraker-hwdetect --install"; fi
+      done
+    done
+  fi
+  if [[ -r /sys/module/nvidia/version ]]; then
+    kmod=$(< /sys/module/nvidia/version)
+    user=$(pacman -Q nvidia-utils nvidia-580xx-utils 2>/dev/null | awk '{print $2}' | head -1 | sed 's/-[0-9.]*$//')
+    if [[ -n $user && $kmod != "$user" ]]; then
+      erro "Driver NVIDIA carregado ($kmod) diferente do instalado ($user)" "Reinicie para carregar o driver novo"
+    else ok "Driver NVIDIA $kmod (módulo e bibliotecas na mesma versão)"; fi
+    if tem flatpak && flatpak list --system --runtime 2>/dev/null | grep -q .; then
+      ext="GL.nvidia-${kmod//./-}"
+      if flatpak list --runtime --columns=application 2>/dev/null | grep -q "org.freedesktop.Platform.$ext"; then
+        ok "Apps Flatpak com a extensão NVIDIA certa ($ext)"
+      else aviso "Falta a extensão $ext para os apps Flatpak (jogos em Flatpak iriam para a placa integrada)" \
+                 "Startraker Central → Ferramentas → Driver NVIDIA nos apps Flatpak"; fi
+    fi
+  fi
+  if tem dkms; then
+    ruins=$(dkms status 2>/dev/null | grep -v ': installed' | grep -v '^$' || true)
+    [[ -n $ruins ]] && aviso "Módulo DKMS não compilado para algum kernel: $(head -2 <<<"$ruins" | tr '\n' ';')" \
+                             "Rode: sudo dkms autoinstall  (e veja o erro, se houver)"
+  fi
+
+  # ---------------------------------------------------------------- vulkan
+  secao "Vulkan (jogos)"
+  if tem vulkaninfo; then
+    devs=$(vulkaninfo --summary 2>/dev/null | grep -oP 'deviceName\s*=\s*\K.*' | grep -v llvmpipe || true)
+    if [[ -n $devs ]]; then while IFS= read -r d; do ok "Vulkan: $d"; done <<<"$devs"
+    else erro "Nenhuma placa com Vulkan (só renderização por software)" "Rode: sudo startraker-hwdetect --install"; fi
+  else info "vulkaninfo não instalado (pacote vulkan-tools)"; fi
+  if pkg steam; then
+    if compgen -G '/usr/share/vulkan/icd.d/*i686*' >/dev/null || compgen -G '/usr/share/vulkan/icd.d/*32*' >/dev/null; then
+      ok "Driver Vulkan de 32 bits presente (jogos antigos e o próprio Steam)"
+    else erro "Falta o driver Vulkan de 32 bits" "Rode: sudo startraker-hwdetect --install"; fi
+  fi
+
+  # ---------------------------------------------------------------- jogos
+  if pkg steam || pkg startraker-gaming; then
+    secao "Jogos"
+    mm=$(cat /proc/sys/vm/max_map_count 2>/dev/null || echo 0)
+    (( mm >= 1048576 )) && ok "vm.max_map_count = $mm" \
+                        || aviso "vm.max_map_count = $mm (alguns jogos fecham sozinhos com valor baixo)" "O cachyos-settings ajusta isso; confira se está instalado"
+    if id -nG | tr ' ' '\n' | grep -qx gamemode; then ok "Usuário no grupo gamemode"
+    else aviso "Usuário fora do grupo gamemode" "sudo usermod -aG gamemode \$USER  (vale após sair e entrar)"; fi
+    if [[ -f /usr/share/wayland-sessions/startraker-console.desktop ]]; then ok "Modo console disponível na tela de login"; fi
+  fi
+
+  # ---------------------------------------------------------------- disco
+  secao "Disco e snapshots"
+  while read -r _dev uso alvo; do
+    p=${uso%\%}
+    if (( p >= 90 )); then erro "$alvo com $uso ocupado" "Libere espaço (Analisador de disco) ou apague snapshots antigos"
+    elif (( p >= 80 )); then aviso "$alvo com $uso ocupado"
+    else ok "$alvo com $uso ocupado"; fi
+  done < <(df --output=source,pcent,target / /home 2>/dev/null | tail -n +2 | awk '!visto[$1]++')
+  if [[ $(findmnt -no FSTYPE / 2>/dev/null) == btrfs ]]; then
+    if tem snapper && snapper list-configs 2>/dev/null | grep -q '^root'; then
+      ultima=$(snapper -c root list --columns date 2>/dev/null | tail -1 | sed 's/^ *│* *//')
+      [[ -n $ultima && $ultima != *Data* && $ultima != *Date* ]] && ok "Snapshots ligados (último: $ultima)" || ok "Snapshots ligados (configuração root)"
+    else aviso "Sistema em btrfs sem snapshots configurados" "Abra o Btrfs Assistant e crie a configuração root"; fi
+  fi
+  falhas_mnt=$(systemctl --failed --type=mount --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+  [[ -n ${falhas_mnt// } ]] && erro "Montagens que falharam: $falhas_mnt" "Confira /etc/fstab (disco desligado ou UUID errado)"
+
+  # ---------------------------------------------------------------- serviços
+  secao "Serviços"
+  f=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}')
+  if [[ -n $f ]]; then erro "Serviços do sistema com falha: $(tr '\n' ' ' <<<"$f")" "Veja o motivo com: systemctl status <serviço>"
+  else ok "Nenhum serviço do sistema com falha"; fi
+  f=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}')
+  if [[ -n $f ]]; then aviso "Serviços do usuário com falha: $(tr '\n' ' ' <<<"$f")" "Veja com: systemctl --user status <serviço>"
+  else ok "Nenhum serviço do usuário com falha"; fi
+  ne=$(journalctl -b -p 3 -q --no-pager 2>/dev/null | wc -l)
+  if (( ne > 0 )); then
+    info "$ne mensagem(ns) de erro no registro deste boot; as mais frequentes:"
+    journalctl -b -p 3 -q --no-pager -o cat 2>/dev/null | grep -vE '^\s|^$|^<|^\[|^R[A-Z0-9]{2}:|^Code:|^Call Trace|^ ?\? ' | cut -c1-110 | sort | uniq -c | sort -rn | head -4 | sed 's/^ */      /' | cut -c1-150
+  fi
+
+  # ---------------------------------------------------------------- rede
+  secao "Rede"
+  if getent hosts archlinux.org >/dev/null 2>&1; then ok "DNS funcionando"
+  else erro "DNS não resolve nomes" "Confira a conexão (Configurações → Rede)"; fi
+  if tem curl; then
+    if curl -fsS -m 8 -o /dev/null https://cdn77.cachyos.org/ 2>/dev/null || curl -fsS -m 8 -o /dev/null https://geo.mirror.pkgbuild.com/ 2>/dev/null
+    then ok "Espelhos de pacotes alcançáveis"
+    else aviso "Não alcancei os espelhos de pacotes (atualizações vão falhar)" "Teste a internet; se usa VPN, veja se ela bloqueia"; fi
+  fi
+
+  # ---------------------------------------------------------------- resumo
+  printf '\n'
+  if (( erros )); then printf '%s✘ %d problema(s)%s e %d aviso(s). Siga as setas (→) acima.\n' "$R" "$erros" "$N" "$avisos"
+  elif (( avisos )); then printf '%s⚠ Nenhum problema grave, %d aviso(s).%s\n' "$Y" "$avisos" "$N"
+  else printf '%s✔ Tudo em ordem.%s\n' "$G" "$N"; fi
+  return $(( erros > 0 ))
+}
+
+if (( RELATORIO )); then
+  arq="$HOME/startraker-diagnostico-$(date +%Y%m%d-%H%M).txt"
+  tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+  principal | tee "$tmp"; st=${PIPESTATUS[0]}
+  maq=$(cat /etc/hostname 2>/dev/null || uname -n)
+  sed -E 's/\x1b\[[0-9;]*m//g' "$tmp" | sed "s/$(printf '%s' "${USER:-x}" | sed 's/[.[\*^$/]/\\&/g')/<usuario>/g; s/$(printf '%s' "$maq" | sed 's/[.[\*^$/]/\\&/g')/<maquina>/g" > "$arq"
+  printf '\nRelatório salvo em %s (usuário e nome da máquina já trocados).\n' "$arq"
+  exit "$st"
+fi
+principal

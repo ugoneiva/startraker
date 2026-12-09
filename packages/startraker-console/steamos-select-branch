@@ -1,0 +1,6 @@
+#!/bin/bash
+# StartrakerOS: só existe o canal "stable" (rolling release).
+case "${1:-}" in
+  -c|-l) echo stable ;;
+esac
+exit 0

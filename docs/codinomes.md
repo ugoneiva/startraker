@@ -1,6 +1,6 @@
-# Codinomes do Startraker
+# Codinomes do StartrakerOS
 
-O Startraker é *rolling release* (atualiza continuamente, como o Arch). Os codinomes marcam
+O StartrakerOS é *rolling release* (atualiza continuamente, como o Arch). Os codinomes marcam
 **gerações**: cada nova versão maior do GNOME (duas por ano, março e setembro) inaugura um
 codinome, e as ISOs mensais daquela geração levam o mesmo nome.
 

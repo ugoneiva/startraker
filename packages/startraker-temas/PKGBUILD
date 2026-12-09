@@ -1,7 +1,7 @@
 # Maintainer: Startraker Project
 pkgname=startraker-temas
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Startraker: temas astronômicos (fundos claro/escuro + cor de destaque) e o app Temas Startraker"
 arch=('any')
 url="https://github.com/ugoneiva/startraker"

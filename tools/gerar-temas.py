@@ -226,7 +226,7 @@ def vialactea(m, rng, ac):
 
 TEMAS = [
     # id, nome, descrição, accent do GNOME, cor do destaque (escuro, claro), função
-    ("reticula", "Retícula", "A mira sobre Achernar: o tema original do Startraker.", "red", ("#ff3b4f", "#c8102e"), reticula),
+    ("reticula", "Retícula", "A mira sobre Achernar: o tema original do StartrakerOS.", "red", ("#ff3b4f", "#c8102e"), reticula),
     ("cruzeiro", "Cruzeiro do Sul", "A constelação do céu do Brasil, com as estrelas-guarda e o Saco de Carvão.", "yellow", ("#ffd479", "#b8860b"), cruzeiro),
     ("orion", "Órion", "O caçador, com Betelgeuse, Rigel e a nebulosa abaixo do cinturão.", "blue", ("#5fa8ff", "#1f5fbf"), orion),
     ("nebulosa", "Nebulosa", "Berçário de estrelas em violeta e rosa.", "purple", ("#b07cff", "#6b3fc2"), nebulosa),

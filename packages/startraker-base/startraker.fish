@@ -12,4 +12,9 @@ if status is-interactive
         alias la 'eza -la --git --group-directories-first'
     end
     command -q bat; and alias cat 'bat --paging=never --style=plain'
+    # ferramentas de desenvolvimento: só ligam se estiverem instaladas (Startraker Central → Desenvolvimento)
+    command -q fzf; and fzf --fish | source
+    command -q mise; and mise activate fish | source
+    command -q direnv; and direnv hook fish | source
+    command -q atuin; and atuin init fish --disable-up-arrow | source
 end

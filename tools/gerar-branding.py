@@ -60,7 +60,7 @@ def wordmark(w, h, vertical, bg=None, sub=True):
     if vertical:
         L = h * .5; x = (w - L) / 2
         txt = (f'<text x="{w/2}" y="{L + h*.2}" text-anchor="middle" font-family="Orbitron" font-weight="800" '
-               f'font-size="{h*.13:.0f}" letter-spacing="{h*.012:.1f}" fill="#ffffff">STARTRAKER</text>')
+               f'font-size="{h*.13:.0f}" letter-spacing="{h*.012:.1f}" fill="#ffffff">STARTRAKER<tspan fill="{GELO}">OS</tspan></text>')
         if sub:
             txt += (f'<text x="{w/2}" y="{L + h*.33}" text-anchor="middle" font-family="Orbitron" font-weight="500" '
                     f'font-size="{h*.075:.0f}" letter-spacing="{h*.02:.1f}" fill="{RET}">{CODENAME.upper()}</text>')
@@ -68,7 +68,7 @@ def wordmark(w, h, vertical, bg=None, sub=True):
     else:
         L = h; tx = L + h * .25
         txt = (f'<text x="{tx}" y="{h*.58}" font-family="Orbitron" font-weight="800" font-size="{h*.42:.0f}" '
-               f'letter-spacing="{h*.03:.1f}" fill="#ffffff">STARTRAKER</text>')
+               f'letter-spacing="{h*.03:.1f}" fill="#ffffff">STARTRAKER<tspan fill="{GELO}">OS</tspan></text>')
         if sub:
             txt += (f'<text x="{tx+2}" y="{h*.9}" font-family="Orbitron" font-weight="500" font-size="{h*.2:.0f}" '
                     f'letter-spacing="{h*.06:.1f}" fill="{RET}">{CODENAME.upper()}</text>')
@@ -87,7 +87,7 @@ if shutil.which("rsvg-convert"):
     png(logo, B / "logo.png", "-w", "256")
     png(logo, B / "icon.png", "-w", "128")
     png(wordmark(560, 360, True), B / "welcome.png")
-    png(wordmark(520, 96, False), OUT / "gdm-logo.png")              # tela de login (GDM)
+    png(wordmark(640, 96, False), OUT / "gdm-logo.png")              # tela de login (GDM)
     png(wordmark(420, 300, True), PLY / "plymouth-watermark.png")              # boot (Plymouth)
     # splash do menu BIOS da ISO (syslinux, 640x480): céu + marca no topo, menu abaixo
     import random

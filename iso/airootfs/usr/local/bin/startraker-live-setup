@@ -2,7 +2,7 @@
 # Cria o usuário da sessão live e liga o login automático do GDM.
 set -e
 if ! id liveuser >/dev/null 2>&1; then
-  useradd -m -G wheel -s /bin/bash -c "Startraker Live" liveuser
+  useradd -m -G wheel -s /bin/bash -c "StartrakerOS Live" liveuser
   passwd -d liveuser >/dev/null
 fi
 mkdir -p /etc/gdm

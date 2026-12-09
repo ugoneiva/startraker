@@ -2,7 +2,7 @@
 pkgname=startraker-branding
 _codename=Achernar
 pkgver=0.2.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Startraker: logo, wallpaper, identidade do sistema, tela de boot e de login (${_codename})"
 arch=('any')
 url="https://github.com/ugoneiva/startraker"

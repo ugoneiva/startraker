@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Startraker
-Description=Tela de boot do Startraker Linux (retícula e codinome)
+Name=StartrakerOS
+Description=Tela de boot do StartrakerOS (retícula e codinome)
 ModuleName=two-step
 
 [two-step]

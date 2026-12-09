@@ -1,0 +1,5 @@
+#!/bin/bash
+# StartrakerOS: o Steam pergunta por atualizações do "SteamOS". Aqui o sistema se atualiza pela
+# Startraker Central (ou pacman/paru), então a resposta é sempre "nada a fazer" (código 7).
+for a in "$@"; do [[ $a == --supports-duplicate-detection ]] && exit 0; done
+exit 7

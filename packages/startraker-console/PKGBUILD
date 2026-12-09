@@ -1,0 +1,27 @@
+# Maintainer: Startraker Project
+pkgname=startraker-console
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="StartrakerOS: modo console (Steam Big Picture no gamescope, escolhido na tela de login)"
+arch=('any')
+url="https://github.com/ugoneiva/startraker"
+license=('GPL-3.0-or-later' 'MIT')
+depends=(gamescope-session-git gamescope steam mangohud)
+provides=(gamescope-session-steam)
+conflicts=(gamescope-session-steam gamescope-session-steam-git gamescope-session-cachyos jupiter-hw-support)
+source=(steam startraker-console.desktop steamos-session-select steamos-update steamos-select-branch
+        jupiter-biosupdate LICENSE.chimeraos)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 steam "$pkgdir/usr/share/gamescope-session-plus/sessions.d/steam"
+  install -Dm644 startraker-console.desktop "$pkgdir/usr/share/wayland-sessions/startraker-console.desktop"
+  install -Dm755 steamos-session-select steamos-update steamos-select-branch jupiter-biosupdate -t "$pkgdir/usr/bin/"
+  # o Steam chama as versões "polkit-helpers" pelo pkexec; aqui elas só repassam
+  for f in steamos-update steamos-select-branch jupiter-biosupdate; do
+    install -dm755 "$pkgdir/usr/bin/steamos-polkit-helpers"
+    printf '#!/bin/bash\nexec /usr/bin/%s "$@"\n' "$f" > "$pkgdir/usr/bin/steamos-polkit-helpers/$f"
+    chmod 755 "$pkgdir/usr/bin/steamos-polkit-helpers/$f"
+  done
+  install -Dm644 LICENSE.chimeraos -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

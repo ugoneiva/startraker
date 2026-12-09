@@ -4,7 +4,7 @@
 iso_name="startraker"
 iso_label="STRK_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Startraker Project <https://github.com/ugoneiva/startraker>"
-iso_application="Startraker Linux Live/Installer"
+iso_application="StartrakerOS Live/Installer"
 iso_version="achernar-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m)"
 install_dir="arch"
 bootmodes=('bios.syslinux'

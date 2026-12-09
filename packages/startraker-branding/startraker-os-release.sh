@@ -2,8 +2,8 @@
 # Identidade Startraker: os-release e lsb-release (os pacotes filesystem/lsb-release
 # restauram os originais a cada atualização; este script roda logo depois pelo hook).
 cat > /usr/lib/os-release <<'OS'
-NAME="Startraker Linux"
-PRETTY_NAME="Startraker Linux @CODENAME@"
+NAME="StartrakerOS"
+PRETTY_NAME="StartrakerOS @CODENAME@"
 ID=startraker
 ID_LIKE=arch
 BUILD_ID=rolling
@@ -19,9 +19,9 @@ LOGO=startraker
 OS
 if [ -f /etc/lsb-release ]; then
   cat > /etc/lsb-release <<'LSB'
-DISTRIB_ID="Startraker"
+DISTRIB_ID="StartrakerOS"
 DISTRIB_RELEASE="rolling"
 DISTRIB_CODENAME=@CODENAME_LC@
-DISTRIB_DESCRIPTION="Startraker Linux @CODENAME@"
+DISTRIB_DESCRIPTION="StartrakerOS @CODENAME@"
 LSB
 fi

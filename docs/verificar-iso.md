@@ -1,4 +1,4 @@
-# Como verificar a ISO do Startraker
+# Como verificar a ISO do StartrakerOS
 
 Toda ISO é publicada com dois arquivos ao lado:
 
@@ -24,7 +24,8 @@ sha256sum -c startraker-*.iso.sha256
 gpg --verify startraker-*.iso.sig startraker-*.iso
 ```
 
-O `gpg` deve mostrar **"Assinatura correta de Startraker Linux"**. O aviso de que a chave
+O `gpg` deve mostrar **"Assinatura correta de Startraker Linux"** (a chave foi criada antes de o
+sistema se chamar StartrakerOS; a impressão digital acima é o que vale). O aviso de que a chave
 "não está certificada" é normal enquanto você não marcar a chave como confiável.
 
 ## Pacotes

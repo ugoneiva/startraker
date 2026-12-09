@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-gnome
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 pkgdesc="Startraker: GNOME enxuto com extensões e aplicativos escolhidos"
 arch=('any')
@@ -13,6 +13,8 @@ depends=(
   firefox nautilus ptyxis gnome-text-editor loupe papers gnome-calculator
   gnome-system-monitor gnome-disk-utility file-roller baobab
   gnome-tweaks extension-manager flatpak
+  # permissões dos apps Flatpak (pastas, dispositivos, rede)
+  flatseal
   # loja: Pamac (repositórios, AUR e Flatpak) e paru no terminal
   pamac-aur paru
   # vídeo e música

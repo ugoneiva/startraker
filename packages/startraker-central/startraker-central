@@ -74,7 +74,7 @@ def os_nome():
                 return l.split("=", 1)[1].strip().strip('"')
     except OSError:
         pass
-    return "Startraker Linux"
+    return "StartrakerOS"
 
 
 def sh_pacman(pkgs, confirmar=False):
@@ -110,12 +110,43 @@ CATALOGO = [
          "strongSwan recompilado com IKEv1/XAuth (substitui o strongswan; o pacman vai perguntar)",
          sh_pacman(["strongswan-ikev1"], confirmar=True), lambda: pacman_tem("strongswan-ikev1")),
     ]),
-    ("Desenvolvimento", "", [
+    ("Desenvolvimento", "Editores, linguagens e contêineres.", [
+        ("Editor: Code - OSS", "O VS Code de código aberto (extensões pelo Open VSX)",
+         sh_pacman(["code"]), lambda: pacman_tem("code")),
+        ("Editor: Zed", "Editor muito rápido, com colaboração e assistentes de IA",
+         sh_pacman(["zed"]), lambda: pacman_tem("zed")),
         ("Linguagens e ferramentas", "Go, Node.js + npm, Python (pip e uv) e GitHub CLI",
          sh_pacman(["go", "nodejs", "npm", "python-pip", "uv", "github-cli"]),
          lambda: pacman_tem("go", "nodejs", "npm", "uv", "github-cli")),
-        ("Contêineres sem root", "Podman e Distrobox (outras distros dentro do Startraker)",
-         sh_pacman(["podman", "distrobox"]), lambda: pacman_tem("podman", "distrobox")),
+        ("mise", "Uma versão de Node, Python, Go, Java… por projeto (arquivo mise.toml). Já vem ligado no fish",
+         sh_pacman(["mise"]) + " && echo 'No bash, acrescente ao ~/.bashrc: eval \"$(mise activate bash)\"'",
+         lambda: pacman_tem("mise")),
+        ("Rust", "rustup com o compilador estável",
+         sh_pacman(["rustup"]) + " && rustup default stable", lambda: pacman_tem("rustup")),
+        ("Java", "OpenJDK na versão atual",
+         sh_pacman(["jdk-openjdk"]), lambda: pacman_tem("jdk-openjdk")),
+        ("Contêineres sem root", "Podman com os comandos do Docker (docker, docker compose) e Distrobox "
+         "(outras distros dentro do StartrakerOS)",
+         sh_pacman(["podman", "podman-docker", "podman-compose", "distrobox"], confirmar=True) +
+         " && systemctl --user enable --now podman.socket"
+         " && echo 'Para ferramentas que falam com o Docker: export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock'",
+         lambda: pacman_tem("podman", "podman-docker", "distrobox")),
+        ("BoxBuddy", "Janela para criar e abrir as caixas do Distrobox",
+         sh_flatpak(["io.github.dvlv.boxbuddyrs"]), lambda: flatpak_tem("io.github.dvlv.boxbuddyrs")),
+        ("Kubernetes local", "kubectl, k9s (painel no terminal) e kind (cluster dentro do Podman)",
+         sh_pacman(["kubectl", "k9s", "kind"]) +
+         " && echo 'Crie um cluster com: KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster'",
+         lambda: pacman_tem("kubectl", "k9s", "kind")),
+        ("Terminal turbinado", "lazygit, delta (diff colorido; vira o paginador do git), atuin (histórico "
+         "pesquisável no Ctrl+R), direnv e zellij. Ligados no fish",
+         sh_pacman(["lazygit", "git-delta", "atuin", "direnv", "zellij"]) +
+         " && git config --global core.pager delta && git config --global interactive.diffFilter 'delta --color-only'"
+         " && git config --global delta.navigate true",
+         lambda: pacman_tem("lazygit", "git-delta", "atuin", "direnv", "zellij")),
+        ("DBeaver", "Cliente de bancos de dados (PostgreSQL, MySQL, SQL Server, SQLite…)",
+         sh_pacman(["dbeaver"]), lambda: pacman_tem("dbeaver")),
+        ("Bruno", "Testar APIs REST e GraphQL; as coleções ficam em arquivos, sem conta",
+         sh_flatpak(["com.usebruno.Bruno"]), lambda: flatpak_tem("com.usebruno.Bruno")),
         ("Máquinas virtuais", "virt-manager com QEMU/KVM",
          sh_pacman(["virt-manager", "qemu-desktop", "libvirt", "dnsmasq", "edk2-ovmf"]) +
          " && sudo systemctl enable --now libvirtd.socket && sudo usermod -aG libvirt $USER"
@@ -127,6 +158,8 @@ CATALOGO = [
          sh_pacman([OLLAMA]) + " && sudo systemctl enable --now ollama.service"
          " && echo 'Teste com: ollama run qwen3:4b'",
          lambda: pacman_algum("ollama", "ollama-cuda", "ollama-rocm", "ollama-vulkan")),
+        ("Alpaca", "Conversar com os modelos do Ollama numa janela",
+         sh_flatpak(["com.jeffser.Alpaca"]), lambda: flatpak_tem("com.jeffser.Alpaca")),
     ]),
     ("Escritório e comunicação", "Instalados pelo Flathub. O LibreOffice em português já vem no sistema.", [
         ("ONLYOFFICE", "Editor compatível com documentos do Microsoft Office",
@@ -156,6 +189,42 @@ CATALOGO = [
         ("Retrô: ES-DE", "Central de jogos estilo console (EmulationStation), do AUR",
          sh_aur(["emulationstation-de"]) + " && mkdir -p ~/Jogos-Antigos/{roms,bios,saves}",
          lambda: pacman_tem("emulationstation-de")),
+        ("Bottles", "Programas e jogos do Windows, cada um na sua garrafa",
+         sh_flatpak(["com.usebottles.bottles"]), lambda: flatpak_tem("com.usebottles.bottles")),
+        ("Lossless Scaling no Linux (lsfg-vk)", "Geração de quadros em jogos Vulkan/Proton. Requer o Lossless Scaling "
+         "comprado na Steam; ajuste pelo app 'lsfg-vk'",
+         sh_pacman(["lsfg-vk"]), lambda: pacman_tem("lsfg-vk")),
+        ("Discord (Vesktop)", "Discord com compartilhamento de tela e áudio que funciona no Wayland",
+         sh_flatpak(["dev.vencord.Vesktop"]), lambda: flatpak_tem("dev.vencord.Vesktop")),
+    ]),
+    ("Jogos: gravar e transmitir", "", [
+        ("GPU Screen Recorder", "Grava a tela e guarda os últimos minutos de jogo, com pouco custo (estilo ShadowPlay). "
+         "Painel no Alt+Z",
+         sh_pacman(["gpu-screen-recorder", "gpu-screen-recorder-ui"]), lambda: pacman_tem("gpu-screen-recorder-ui")),
+        ("OBS Studio", "Gravação e transmissão ao vivo, com captura direta de jogos Vulkan/OpenGL (obs-vkcapture)",
+         sh_pacman(["obs-studio", "obs-vkcapture", "lib32-obs-vkcapture"]), lambda: pacman_tem("obs-studio")),
+        ("Sunshine (transmitir este PC)", "Jogue deste PC na TV, no notebook ou no celular pelo Moonlight. "
+         "Configure em https://localhost:47990",
+         sh_pacman(["sunshine"]) + " && systemctl --user enable --now app-dev.lizardbyte.app.Sunshine.service"
+         " && if command -v ufw >/dev/null && sudo ufw status | grep -q 'Status: active'; then"
+         " sudo ufw allow 47984:48010/tcp comment Sunshine && sudo ufw allow 47998:48010/udp comment Sunshine; fi"
+         " && echo 'Abra https://localhost:47990 para criar o usuário e parear o Moonlight.'",
+         lambda: pacman_tem("sunshine")),
+        ("Moonlight (receber jogos)", "Jogue aqui o que outro PC transmite (Sunshine ou NVIDIA GameStream)",
+         sh_pacman(["moonlight-qt"]), lambda: pacman_tem("moonlight-qt")),
+    ]),
+    ("Jogos: controles e hardware", "", [
+        ("Controles Xbox sem fio", "Drivers xone (receptor USB) e xpadneo (Bluetooth: vibração e botões certos)",
+         sh_pacman(["xone-dkms", "xpadneo-dkms"]) + " && echo 'Desconecte e conecte o receptor/controle (ou reinicie).'",
+         lambda: pacman_tem("xone-dkms", "xpadneo-dkms")),
+        ("LACT (placa de vídeo)", "Clock, ventoinhas e limite de energia da GPU (AMD, NVIDIA e Intel)",
+         sh_pacman(["lact"]) + " && sudo systemctl enable --now lactd.service", lambda: pacman_tem("lact")),
+        ("OpenRGB", "Iluminação RGB de placa-mãe, memórias, periféricos e placa de vídeo, sem o app do fabricante",
+         sh_pacman(["openrgb"]) + " && sudo modprobe i2c-dev"
+         " && echo 'Se a placa-mãe ou as memórias não aparecerem, reinicie uma vez.'",
+         lambda: pacman_tem("openrgb")),
+        ("Piper (mouses gamer)", "DPI, botões e LEDs de mouses Logitech, Razer, SteelSeries e outros",
+         sh_pacman(["piper"]), lambda: pacman_tem("piper")),
     ]),
 ]
 
@@ -207,16 +276,18 @@ class Janela(Adw.ApplicationWindow):
         pag = Adw.StatusPage(icon_name="startraker", title=f"Bem-vindo ao {os_nome()}",
                              description="Arch + CachyOS, kernel Zen e GNOME, prontos para trabalhar e jogar.\n"
                                          "Aqui você instala o que quiser a mais e ajusta o sistema.")
-        grade = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, min_children_per_line=2,
+        grade = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, min_children_per_line=2,
                             column_spacing=12, row_spacing=12, homogeneous=True, halign=Gtk.Align.CENTER)
         for icone, titulo, sub, acao in [
             ("software-update-available-symbolic", "Atualizar o sistema", "Pacotes, AUR e Flatpak", self.atualizar_sistema),
-            ("computer-symbolic", "Drivers e hardware", "O que o Startraker detectou", self.hardware),
+            ("computer-symbolic", "Drivers e hardware", "O que o StartrakerOS detectou", self.hardware),
             ("preferences-desktop-wallpaper-symbolic", "Temas", "Fundos e cor de destaque",
              lambda: self._abrir(["startraker-temas"])),
             ("document-revert-symbolic", "Snapshots", "Voltar o sistema no tempo", lambda: self._abrir(["btrfs-assistant"])),
             ("system-software-install-symbolic", "Loja", "Pamac: repositórios, AUR e Flatpak",
              lambda: self._abrir(["pamac-manager"])),
+            ("system-run-symbolic", "Diagnóstico", "Drivers, disco, serviços e rede, com relatório", self.diagnostico),
+            ("input-gaming-symbolic", "Modo console", "Steam Big Picture em tela cheia", self.modo_console),
             ("help-about-symbolic", "Projeto no GitHub", "Código, novidades e problemas",
              lambda: Gio.AppInfo.launch_default_for_uri(REPO_URL, None)),
         ]:
@@ -277,7 +348,7 @@ class Janela(Adw.ApplicationWindow):
         for titulo, sub, cmd, cond in [
             ("Wireshark sem sudo", "Permite capturar pacotes com o seu usuário (vale após sair e entrar na sessão)",
              "sudo usermod -aG wireshark $USER && echo 'Saia e entre na sessão para valer.'", lambda: tem("wireshark")),
-            ("Driver NVIDIA nos apps Flatpak", "Instala a extensão GL da NVIDIA na versão do driver (o Startraker já "
+            ("Driver NVIDIA nos apps Flatpak", "Instala a extensão GL da NVIDIA na versão do driver (o StartrakerOS já "
              "faz isso sozinho a cada atualização do driver)", f"sudo {NV_SYNC}",
              lambda: pacman_algum("nvidia-utils", "nvidia-580xx-utils")),
         ]:
@@ -291,7 +362,7 @@ class Janela(Adw.ApplicationWindow):
             ("Firewall", "Regras do ufw (entrada bloqueada, saída liberada)", ["gufw"], lambda: tem("gufw")),
             ("Turbo e RGB (Acer Predator)", "Perfis, botão Turbo, ventoinhas e iluminação do teclado",
              ["acer-predator"], lambda: tem("acer-predator")),
-            ("VPN FortiGate", "Cliente IPsec do Startraker", ["fortivpn-gui"], lambda: tem("fortivpn-gui")),
+            ("VPN FortiGate", "Cliente IPsec do StartrakerOS", ["fortivpn-gui"], lambda: tem("fortivpn-gui")),
         ]:
             if not cond():
                 continue
@@ -328,6 +399,24 @@ class Janela(Adw.ApplicationWindow):
         if tem("flatpak"):
             cmd += " && flatpak update -y"
         self.rodar("Atualizando o sistema", cmd)
+
+    def diagnostico(self):
+        self.rodar("Diagnóstico do sistema", "startraker-doctor --relatorio")
+
+    def modo_console(self):
+        if not Path("/usr/share/wayland-sessions/startraker-console.desktop").exists():
+            d = Adw.AlertDialog(heading="Modo console",
+                                body="O modo console vem com o Perfil Gamer. Instale-o em Aplicativos → Jogos.")
+            d.add_response("ok", "Entendi")
+            d.present(self); return
+        d = Adw.AlertDialog(heading="Modo console",
+                            body="O Steam abre em tela cheia, como num console, feito para controle e TV.\n\n"
+                                 "Para entrar: saia da sessão, clique na engrenagem da tela de login e escolha "
+                                 "“Modo console (Steam)”.\nPara voltar: no Steam, Energia → Ir para a área de trabalho.")
+        d.add_response("fica", "Agora não"); d.add_response("sair", "Sair da sessão")
+        d.set_response_appearance("sair", Adw.ResponseAppearance.SUGGESTED)
+        d.connect("response", lambda _d, r: r == "sair" and subprocess.Popen(["gnome-session-quit", "--logout"]))
+        d.present(self)
 
     def hardware(self):
         self.rodar("Drivers e hardware",

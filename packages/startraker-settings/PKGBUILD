@@ -1,12 +1,12 @@
 # Maintainer: Startraker Project
 pkgname=startraker-settings
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 pkgdesc="Startraker: padrões do GNOME via dconf de sistema"
 arch=('any')
 url="https://github.com/ugoneiva/startraker"
 license=('GPL-3.0-or-later')
-depends=(dconf startraker-temas)
+depends=(dconf startraker-temas ttf-jetbrains-mono-nerd)
 source=(dconf-profile-user 00-startraker startraker-dconf.hook startraker.palette)
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
 

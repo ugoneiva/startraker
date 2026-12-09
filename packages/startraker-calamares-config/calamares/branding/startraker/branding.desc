@@ -10,11 +10,11 @@ sidebar: widget
 navigation: widget
 
 strings:
-    productName:         Startraker Linux
+    productName:         StartrakerOS
     shortProductName:    Startraker
     version:             Achernar
     shortVersion:        Achernar
-    versionedName:       Startraker Linux Achernar
+    versionedName:       StartrakerOS Achernar
     shortVersionedName:  Startraker Achernar
     bootloaderEntryName: Startraker
     productUrl:          https://github.com/ugoneiva/startraker

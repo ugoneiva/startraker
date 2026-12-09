@@ -1,0 +1,4 @@
+#!/bin/bash
+# StartrakerOS: o Steam chama isto em "Ir para a área de trabalho". Fechar o Steam encerra a sessão
+# do modo console e volta à tela de login, onde o GNOME é escolhido (o GDM lembra a última sessão).
+steam -shutdown

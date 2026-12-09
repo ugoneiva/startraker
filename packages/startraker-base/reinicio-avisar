@@ -10,7 +10,7 @@ estado="$(cat "$f" 2>/dev/null)$kernel_sumiu"
 printf '%s' "$estado" > "$marca"
 lista=$(paste -sd, "$f" 2>/dev/null | sed 's/,/, /g')
 (( kernel_sumiu )) && lista="kernel em uso ($(uname -r)) foi substituído${lista:+, $lista}"
-r=$(notify-send -a "Startraker" -i system-reboot-symbolic -u critical \
+r=$(notify-send -a "StartrakerOS" -i system-reboot-symbolic -u critical \
       --action=reiniciar="Reiniciar agora" --action=depois="Depois" \
       "Reinício necessário" "Atualizado: ${lista}. Reinicie quando puder para usar as versões novas.")
 [[ $r == reiniciar ]] && exec gnome-session-quit --reboot

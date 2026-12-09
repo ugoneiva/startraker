@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Modo console (Steam)
+Name[en]=Console mode (Steam)
+Comment=Steam Big Picture em tela cheia, como num console. Para voltar: Energia → Ir para a área de trabalho.
+Exec=gamescope-session-plus steam
+Type=Application
+DesktopNames=gamescope

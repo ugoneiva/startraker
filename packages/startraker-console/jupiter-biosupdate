@@ -1,0 +1,3 @@
+#!/bin/bash
+# StartrakerOS: não há BIOS a atualizar pelo Steam (isso é coisa do Steam Deck).
+exit 0

@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-base
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="Startraker: metapacote da base do sistema (kernel Zen, btrfs/snapper, zram, áudio, rede)"
 arch=('any')
@@ -26,12 +26,14 @@ depends=(
   btrfs-assistant
   # terminal: fish (opcional como shell), starship, btop, eza, bat, zoxide
   fish starship btop eza bat zoxide
+  # busca rápida (rg, fd, fzf) e o que o startraker-doctor usa (checkupdates, vulkaninfo)
+  ripgrep fd fzf pacman-contrib vulkan-tools
   startraker-hwdetect startraker-keyring
 )
 install=startraker-base.install
 source=(startraker-reinicio.hook reinicio-marcar reinicio-avisar startraker-reinicio.service
-        startraker-reinicio.path startraker.fish starship.toml)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        startraker-reinicio.path startraker.fish starship.toml startraker-doctor)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   # aviso de reinício necessário
@@ -41,4 +43,6 @@ package() {
   # fish e prompt
   install -Dm644 startraker.fish "$pkgdir/usr/share/fish/vendor_conf.d/startraker.fish"
   install -Dm644 starship.toml "$pkgdir/usr/share/startraker/starship.toml"
+  # diagnóstico
+  install -Dm755 startraker-doctor "$pkgdir/usr/bin/startraker-doctor"
 }

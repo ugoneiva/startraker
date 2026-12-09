@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Startraker Central
-Comment=Boas-vindas do Startraker
+Comment=Boas-vindas do StartrakerOS
 Exec=startraker-central --boas-vindas
 Icon=startraker
 NoDisplay=true

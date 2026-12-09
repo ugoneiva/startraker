@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Instalar o Startraker
-Name[en]=Install Startraker
-Comment=Instala o Startraker Linux neste computador
+Name=Instalar o StartrakerOS
+Name[en]=Install StartrakerOS
+Comment=Instala o StartrakerOS neste computador
 Exec=startraker-installer
 Icon=startraker
 Terminal=false
