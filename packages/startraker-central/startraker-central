@@ -401,6 +401,9 @@ class Janela(Adw.ApplicationWindow):
         self.rodar("Atualizando o sistema", cmd)
 
     def diagnostico(self):
+        if not tem("startraker-doctor"):
+            self.toasts.add_toast(Adw.Toast(title="O diagnóstico fica disponível depois de instalar o sistema"))
+            return
         self.rodar("Diagnóstico do sistema", "startraker-doctor --relatorio")
 
     def modo_console(self):
