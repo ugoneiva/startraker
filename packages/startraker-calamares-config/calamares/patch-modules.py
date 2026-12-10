@@ -18,6 +18,11 @@ patches = {
         (r'term_foreground_bright: [0-9a-f]+', 'term_foreground_bright: ffffff'),
         (r'"interface_branding:\\n"', f'"interface_branding: {NAME}\\\\ninterface_branding_colour: 1\\\\n"'),
     ],
+    # kernels do StartrakerOS: Zen padrão + LTS de reserva (o CachyOS instalaria linux-cachyos e linux-cachyos-lts)
+    f"{M}/pacstrap/main.py": [
+        (r'\["linux-cachyos", "linux-cachyos-headers",\s*"linux-cachyos-lts", "linux-cachyos-lts-headers"\]',
+         '["linux-zen", "linux-zen-headers", "linux-lts", "linux-lts-headers"]'),
+    ],
     f"{M}/chwd/main.py": [
         (r'for CachyOS\.\.\.', 'for StartrakerOS...'),
     ],

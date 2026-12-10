@@ -1,6 +1,6 @@
 # Maintainer: Startraker Project
 pkgname=startraker-calamares-config
-pkgver=0.4.2
+pkgver=0.4.3
 pkgrel=1
 pkgdesc="Startraker: configuração e marca do instalador Calamares"
 arch=('any')
